@@ -41,6 +41,8 @@ body {
   background-size: 22px 22px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  /* przy dużym tekście zbyt długie słowo (np. adres e-mail) łamie się zamiast wychodzić poza ekran */
+  overflow-wrap: break-word;
 }
 
 img,
@@ -51,6 +53,25 @@ svg {
 
 a {
   color: inherit;
+}
+
+/* Widoczna obwódka przy obsłudze klawiaturą (Tab) – dla każdego linku i mapy */
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Tekst tylko dla czytników ekranu (VoiceOver, TalkBack) – niewidoczny na ekranie */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ---------- Hero / zaproszenie ---------- */
@@ -69,6 +90,8 @@ a {
   position: relative;
   z-index: 1;
   width: min(560px, 100%);
+  /* bez tego długie słowo przy dużym tekście poszerza kartę poza ekran (i ucina ją .hero) */
+  min-width: 0;
   padding: 32px 24px 40px;
   text-align: center;
   background: var(--paper);
@@ -100,7 +123,8 @@ a {
   margin: 0;
   font-family: var(--font-script);
   font-weight: 400;
-  font-size: clamp(3rem, 12vw, 4.5rem);
+  /* limit 17vw działa tylko przy powiększonym tekście na wąskim ekranie – „Wesele” nie łamie się w środku */
+  font-size: min(clamp(3rem, 12vw, 4.5rem), 17vw);
   line-height: 1.1;
   color: var(--rose-deep);
 }
@@ -214,6 +238,7 @@ a {
   font-weight: 400;
   font-size: clamp(2.4rem, 9vw, 3.4rem);
   color: var(--rose-deep);
+  hyphens: auto;
 }
 
 .section__subtitle {
@@ -411,6 +436,11 @@ img.picture {
   transition: background 0.15s ease;
 }
 
+/* numer telefonu łamie się tylko na spacjach (adres e-mail może w dowolnym miejscu) */
+.contact__link[href^='tel:'] {
+  word-break: normal;
+}
+
 .contact__link:hover,
 .contact__link:focus-visible {
   background: var(--mint);
@@ -546,6 +576,9 @@ img.picture {
 
 .bus__ask {
   display: flex;
+  /* przy dużym tekście ikona przechodzi nad tekst, zamiast go ściskać */
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 12px;
   margin-top: 24px;
@@ -560,6 +593,7 @@ img.picture {
 }
 
 .bus__ask p {
+  flex: 1 1 10em;
   margin: 0;
 }
 

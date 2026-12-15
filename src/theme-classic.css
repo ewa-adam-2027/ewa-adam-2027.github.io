@@ -2,8 +2,11 @@
    Nadpisuje wyłącznie tokeny i wygląd; układ strony pochodzi ze styles.css. */
 
 :root[data-theme='classic'] {
+  /* Kontrast (WCAG 2.1 AA): --gold i --gold-light tylko do ramek i ozdób; tekst w kolorze
+     --gold-deep (≥ 4,5:1 na bieli i kremie), duży tekst (tytuły, „&”) co najmniej --gold-large (≥ 3:1). */
   --gold: #c5a253;
-  --gold-deep: #9c7a33;
+  --gold-deep: #86672a;
+  --gold-large: #a07d38;
   --gold-light: #ecd99a;
 
   --cream: #fbf8f2;
@@ -19,7 +22,7 @@
   --sky: #f3eee4;
   --sky-deep: #cbbd9b;
   --ink: #3f3a34;
-  --ink-soft: #7d7468;
+  --ink-soft: #6e665b;
 
   --lace-line: #dccfb0;
   --lace-hole: #f7f2e9;
@@ -94,7 +97,7 @@
 /* ---------- Typografia: złoty skrypt i wersaliki z rozstrzeleniem ---------- */
 
 [data-theme='classic'] :is(.hero__title, .footer__names) {
-  background: linear-gradient(135deg, var(--gold-deep), var(--gold) 40%, #d9bd72 60%, var(--gold-deep));
+  background: linear-gradient(135deg, var(--gold-deep), var(--gold-large) 45%, var(--gold-deep));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -109,7 +112,8 @@
 [data-theme='classic'] .hero__lead {
   font-style: normal;
   font-size: 0.95rem;
-  letter-spacing: 0.28em;
+  /* przy powiększonym tekście na wąskim ekranie mniejsze rozstrzelenie, żeby słowa się mieściły */
+  letter-spacing: min(0.28em, 1.2vw);
   text-transform: uppercase;
 }
 
@@ -120,8 +124,8 @@
 
 [data-theme='classic'] :is(.hero__amp, .footer__amp) {
   font-family: var(--font-script);
-  color: var(--gold);
-  -webkit-text-fill-color: var(--gold);
+  color: var(--gold-large);
+  -webkit-text-fill-color: var(--gold-large);
 }
 
 [data-theme='classic'] .footer__amp {
@@ -136,7 +140,8 @@
 [data-theme='classic'] .section__title {
   font-family: var(--font-serif);
   font-weight: 500;
-  font-size: clamp(1.6rem, 6vw, 2.3rem);
+  /* 9,5vw: przy powiększonym tekście „POTWIERDZENIE” mieści się w jednej linii na telefonie */
+  font-size: min(clamp(1.6rem, 6vw, 2.3rem), 9.5vw);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--gold-deep);
@@ -145,6 +150,30 @@
 @media (max-width: 480px) {
   [data-theme='classic'] .section__title {
     letter-spacing: 0.12em;
+  }
+}
+
+/* Bardzo wąski ekran – w praktyce telefon z powiększeniem strony (np. 200%): mniejsze marginesy
+   i rozstrzelenie, żeby duży tekst mieścił się na karcie. */
+@media (max-width: 300px) {
+  [data-theme='classic'] .hero {
+    padding-inline: 8px;
+  }
+
+  [data-theme='classic'] .hero__card {
+    padding-inline: 20px;
+  }
+
+  [data-theme='classic'] .section {
+    padding-inline: 8px;
+  }
+
+  [data-theme='classic'] .bus {
+    padding-inline: 12px;
+  }
+
+  [data-theme='classic'] :is(.hero__lead, .hero__date, .section__title, .contact__role) {
+    letter-spacing: 0.08em;
   }
 }
 
@@ -171,8 +200,9 @@
 
 /* ---------- Przyciski i detale ---------- */
 
+/* biały napis na przycisku: najjaśniejsze miejsce gradientu ma kontrast ≥ 4,5:1 */
 [data-theme='classic'] .btn {
-  background: linear-gradient(135deg, var(--gold-deep), var(--gold) 50%, var(--gold-deep));
+  background: linear-gradient(135deg, #6f5421, #8c6d2c 50%, #6f5421);
   letter-spacing: 0.06em;
   box-shadow: 0 6px 16px rgba(156, 122, 51, 0.3);
 }
@@ -188,8 +218,8 @@
   box-shadow: none;
 }
 
-[data-theme='classic'] .btn:focus-visible {
-  outline-color: var(--gold);
+[data-theme='classic'] :focus-visible {
+  outline-color: var(--gold-deep);
 }
 
 [data-theme='classic'] .venue__badge {

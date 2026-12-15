@@ -25,12 +25,17 @@ export default function Rsvp() {
           <div className="contact" key={c.role}>
             <Emblem size={48} petals={8} outer="var(--lavender)" inner="var(--butter)" center="var(--rose)" />
             <p className="contact__role">{c.role}</p>
-            <p className="contact__name">{c.name}</p>
+            <h3 className="contact__name">{c.name}</h3>
+            {/* ikony tylko na ekranie, czytnik ekranu słyszy „E-mail” / „Telefon” */}
             <a className="contact__link" href={mailto(c.email, couple, wedding)}>
-              ✉ {c.email}
+              <span aria-hidden="true">✉ </span>
+              <span className="sr-only">E-mail: </span>
+              {c.email}
             </a>
             <a className="contact__link" href={tel(c.phone)}>
-              ☎ {c.phone}
+              <span aria-hidden="true">☎ </span>
+              <span className="sr-only">Telefon: </span>
+              {c.phone}
             </a>
           </div>
         ))}

@@ -14,7 +14,7 @@ function CrownFlower({ x, y, color }) {
 
 export function CoupleIllustration() {
   return (
-    <svg viewBox="0 0 320 260" role="img" aria-label="Ilustracja Pary Młodej – miejsce na zdjęcie">
+    <svg viewBox="0 0 320 260" role="img" aria-label="Ilustracja: Panna Młoda i Pan Młody">
       <ellipse cx="160" cy="244" rx="130" ry="10" fill="var(--sage)" opacity="0.25" />
 
       {/* Panna Młoda */}
@@ -91,7 +91,7 @@ export function CoupleIllustration() {
 
 export function ChurchIllustration() {
   return (
-    <svg viewBox="0 0 320 220" role="img" aria-label="Ilustracja kościoła – miejsce na zdjęcie">
+    <svg viewBox="0 0 320 220" role="img" aria-label="Ilustracja: kościół">
       <rect width="320" height="220" fill="var(--sky)" opacity="0.35" />
       <circle cx="262" cy="46" r="20" fill="var(--butter)" opacity="0.9" />
       <path d="M0 196 C 80 180, 240 180, 320 196 V 220 H 0 Z" fill="var(--mint)" />
@@ -123,7 +123,7 @@ export function ChurchIllustration() {
 
 export function HallIllustration() {
   return (
-    <svg viewBox="0 0 320 220" role="img" aria-label="Ilustracja sali weselnej – miejsce na zdjęcie">
+    <svg viewBox="0 0 320 220" role="img" aria-label="Ilustracja: sala weselna">
       <rect width="320" height="220" fill="var(--lavender)" opacity="0.3" />
       {[40, 90, 230, 280].map((x, i) => (
         <circle key={x} cx={x} cy={30 + (i % 2) * 14} r="2" fill="var(--butter-deep)" />
@@ -205,7 +205,7 @@ export function ClassicCoupleIllustration() {
   const hair = '#7a5640'
   const hem = Array.from({ length: 15 }, (_, i) => 76 + i * 12)
   return (
-    <svg viewBox="0 0 320 256" role="img" aria-label="Ilustracja Pary Młodej – miejsce na zdjęcie">
+    <svg viewBox="0 0 320 256" role="img" aria-label="Ilustracja: Panna Młoda i Pan Młody">
       <defs>
         <linearGradient id="bride-gold" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="var(--gold-deep)" />

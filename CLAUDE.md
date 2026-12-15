@@ -15,6 +15,10 @@ UI text, comments and commit messages are in Polish.
     label, new tab) and returning to the invitation (closing the Maps tab, Back, tab reloaded after discard),
     with working/blocked/non-persistent storage; Google requests are stubbed.
   - `npm run qa:leaks` – checks `dist/` and all git-tracked files for real invitation data or the key.
+  - `npm run qa:a11y` – build + accessibility: axe-core (WCAG 2.1 AA, no serious/critical), text contrast
+    incl. gold gradients, headings/link names/hidden ornaments, 200% text and 200% zoom on phones (nothing
+    cut off/overlapping, no sideways scroll), keyboard focus, reduced motion. Desktop, Pixel 7, 360 px
+    Android, Firefox 360 px, iPhone 15; axe details with real text go to the output dir only.
   - Ad-hoc Playwright scripts go in `.qa/<issue-id>/` (git-ignored, resolves `node_modules`).
   - `npm run qa:compat` – build + old-browser fallback message (no WebCrypto, unparsable bundle, missing
     APIs) and a syntax check of the built bundle against `build.target` (minimum versions: README).
