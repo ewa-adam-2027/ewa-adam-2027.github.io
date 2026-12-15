@@ -4,8 +4,19 @@ import { createContext, useContext } from 'react'
 // patrz scripts/encrypt-config.mjs). Klucz przychodzi w adresie z kodu QR: https://…/#k=<klucz>.
 // Część adresu po „#” nie jest wysyłana do serwera. Po udanym odszyfrowaniu klucz zostaje
 // zapamiętany w przeglądarce gościa i usunięty z paska adresu.
+//
+// Klucz pamiętamy w kilku miejscach, bo na części telefonów (np. iPhone z blokadą ciasteczek,
+// tryb prywatny, przeglądarki w aplikacjach) localStorage rzuca wyjątek albo nie przetrwa
+// przeładowania:
+//   1. history.state – stan bieżącego wpisu w historii karty; przeglądarka zachowuje go przy
+//      odświeżeniu, przy „wstecz/dalej” i przy przywracaniu karty, niezależnie od ustawień
+//      pamięci strony. Dzięki temu odświeżenie działa zawsze, w tej samej karcie.
+//   2. sessionStorage – ta sama karta, gdyby stan historii przepadł,
+//   3. localStorage – ponowne otwarcie strony później (np. z historii) bez skanowania kodu.
+// Klucz nigdy nie trafia do ciasteczek ani na serwer.
 
 const STORAGE_KEY = 'zaproszenie-klucz'
+const STATE_FIELD = 'zaproszenieKlucz'
 
 const fromBase64Url = (text) => {
   const base64 = text.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(text.length / 4) * 4, '=')
@@ -14,28 +25,80 @@ const fromBase64Url = (text) => {
 
 const keyFromUrl = () => new URLSearchParams(window.location.hash.slice(1)).get('k')
 
-const storedKey = () => {
+const keyFromHistory = () => {
   try {
-    return localStorage.getItem(STORAGE_KEY)
+    return history.state?.[STATE_FIELD] ?? null
   } catch {
     return null
   }
 }
 
-const rememberKey = (key) => {
+// Zapisuje klucz w stanie bieżącego wpisu historii (opcjonalnie zmieniając adres, bez przeładowania).
+const keepKeyInHistory = (key, url = window.location.href) => {
   try {
-    localStorage.setItem(STORAGE_KEY, key)
+    const state = history.state && typeof history.state === 'object' ? history.state : {}
+    history.replaceState({ ...state, [STATE_FIELD]: key }, '', url)
   } catch {
-    // tryb prywatny – trudno, wystarczy klucz z adresu
+    // np. zbyt częste wywołania replaceState – zostają pozostałe miejsca
+  }
+}
+
+const storages = () =>
+  ['sessionStorage', 'localStorage'].map((name) => {
+    try {
+      return window[name] // w Safari z blokadą ciasteczek już sam dostęp rzuca wyjątek
+    } catch {
+      return null
+    }
+  })
+
+const storedKeys = () =>
+  storages().map((storage) => {
+    try {
+      return storage?.getItem(STORAGE_KEY) ?? null
+    } catch {
+      return null
+    }
+  })
+
+const rememberKey = (key) => {
+  keepKeyInHistory(key)
+  for (const storage of storages()) {
+    try {
+      storage?.setItem(STORAGE_KEY, key)
+    } catch {
+      // tryb prywatny / zablokowana pamięć – wystarczy stan historii
+    }
   }
 }
 
 const forgetKey = () => {
   try {
-    localStorage.removeItem(STORAGE_KEY)
+    if (history.state?.[STATE_FIELD]) {
+      const { [STATE_FIELD]: _, ...rest } = history.state
+      history.replaceState(rest, '', window.location.href)
+    }
   } catch {
-    // brak dostępu do pamięci przeglądarki
+    // brak dostępu do historii
   }
+  for (const storage of storages()) {
+    try {
+      storage?.removeItem(STORAGE_KEY)
+    } catch {
+      // brak dostępu do pamięci przeglądarki
+    }
+  }
+}
+
+// Linki w obrębie strony (#miejsca, #autokar…) tworzą nowy wpis w historii z pustym stanem.
+// Dopisujemy do niego klucz, żeby odświeżenie po kliknięciu takiego linku też działało.
+// „popstate” przychodzi od razu po zmianie wpisu, „hashchange” – chwilę później (zapas).
+const followHashNavigation = (key) => {
+  const attach = () => {
+    if (keyFromHistory() !== key) keepKeyInHistory(key)
+  }
+  window.addEventListener('popstate', attach)
+  window.addEventListener('hashchange', attach)
 }
 
 async function decrypt(keyText, payload) {
@@ -51,8 +114,9 @@ async function decrypt(keyText, payload) {
 // Zwraca { status: 'ready', invitation } albo { status: 'locked', reason: 'no-key' | 'bad-key' | 'error' }.
 export async function loadInvitation() {
   const urlKey = keyFromUrl()
-  const key = urlKey || storedKey()
-  if (!key) return { status: 'locked', reason: 'no-key' }
+  // Klucz z adresu (świeżo zeskanowany kod) ma pierwszeństwo; bez niego próbujemy zapamiętanych.
+  const candidates = urlKey ? [urlKey] : [...new Set([keyFromHistory(), ...storedKeys()].filter(Boolean))]
+  if (!candidates.length) return { status: 'locked', reason: 'no-key' }
 
   let payload
   try {
@@ -63,15 +127,19 @@ export async function loadInvitation() {
     return { status: 'locked', reason: 'error' }
   }
 
-  try {
-    const invitation = await decrypt(key, payload)
-    rememberKey(key)
-    if (urlKey) history.replaceState(null, '', window.location.pathname + window.location.search)
-    return { status: 'ready', invitation }
-  } catch {
-    if (!urlKey) forgetKey() // zapamiętany klucz jest nieaktualny (np. po zmianie klucza)
-    return { status: 'locked', reason: 'bad-key' }
+  for (const key of candidates) {
+    try {
+      const invitation = await decrypt(key, payload)
+      if (urlKey) keepKeyInHistory(key, window.location.pathname + window.location.search)
+      rememberKey(key)
+      followHashNavigation(key)
+      return { status: 'ready', invitation }
+    } catch {
+      // zły albo nieaktualny klucz – próbujemy następnego
+    }
   }
+  if (!urlKey) forgetKey() // zapamiętane klucze są nieaktualne (np. po zmianie klucza)
+  return { status: 'locked', reason: 'bad-key' }
 }
 
 export const InvitationContext = createContext(null)
