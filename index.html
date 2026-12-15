@@ -20,6 +20,49 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p class="hero__text" style="padding: 48px 16px; text-align: center">
+        Aby zobaczyć zaproszenie, włącz JavaScript w przeglądarce albo otwórz link w przeglądarce Chrome lub Firefox.
+      </p>
+    </noscript>
+    <script>
+      // Komunikat dla przeglądarek, które nie uruchomią zaproszenia (zamiast pustej strony).
+      // Celowo stara składnia (ES5), żeby ten skrypt działał wszędzie. Bez żadnych danych zaproszenia;
+      // klucz zostaje w adresie, więc skopiowany link otworzy się w innej przeglądarce.
+      // Minimalne wersje: README → „Wspierane przeglądarki” (vite.config.js → build.target).
+      ;(function () {
+        var root = document.getElementById('root')
+        var show = function () {
+          if (!root || root.firstElementChild) return // aplikacja już coś wyświetliła
+          root.innerHTML =
+            '<header class="hero hero--locked"><div class="hero__card">' +
+            '<p class="hero__lead">Zaproszenie</p><h1 class="hero__title">Ślub i Wesele</h1>' +
+            '<p class="hero__text">Ta przeglądarka nie potrafi otworzyć zaproszenia – prawdopodobnie jest zbyt stara. ' +
+            'Zaktualizuj ją (np. w Sklepie Google Play) albo skopiuj ten link i otwórz go w aktualnej przeglądarce Chrome lub Firefox.</p>' +
+            '</div></header>'
+        }
+        var supported = false
+        try {
+          supported =
+            'noModule' in document.createElement('script') && // moduły JS
+            !!(window.crypto && window.crypto.subtle && window.TextDecoder && window.fetch && window.Promise) &&
+            typeof String.prototype.replaceAll === 'function' && // ok. Chrome 85 / Firefox 77 / Safari 13.1
+            !!new Function('var a = null; return a?.b ?? 1') // składnia ES2020
+        } catch (e) {
+          supported = false
+        }
+        if (!supported) {
+          window.zaproszenieNieobslugiwane = true
+          show()
+        }
+        // Skrypt aplikacji nie dał się wczytać (np. nieznana składnia) albo przerwał działanie przed
+        // wyświetleniem czegokolwiek – zamiast pustej strony komunikat. Gdy aplikacja jednak ruszy,
+        // React zastąpi ten komunikat właściwą treścią.
+        window.addEventListener('error', function () {
+          setTimeout(show, 0)
+        })
+      })()
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

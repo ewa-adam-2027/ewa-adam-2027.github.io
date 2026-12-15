@@ -71,6 +71,43 @@ Jednorazowa konfiguracja repozytorium na GitHubie:
 Strona: **https://ewa-adam-2027.github.io/** (repozytorium `ewa-adam-2027/ewa-adam-2027.github.io`).
 Ma znacznik `noindex`, więc nie pojawia się w wyszukiwarkach – trafia się na nią z kodu QR.
 
+## Wspierane przeglądarki
+
+Minimalne wersje (ustawione w [`vite.config.js`](vite.config.js) → `build.target`; nowsza składnia JS
+i CSS jest przepisywana przy budowaniu):
+
+| Przeglądarka | Od wersji | Uwagi |
+| --- | --- | --- |
+| Chrome (Android, komputer), Edge | 88 | także stare telefony z Androidem 5–7, które nie dostają już nowych wersji Chrome |
+| Samsung Internet | 15 (silnik Chromium 90) | |
+| Firefox (Android, komputer) | 78 | |
+| Safari (iPhone / iPad, Mac) | 14 (iOS 14) | |
+
+Skąd te wersje – czego strona potrzebuje:
+
+- **WebCrypto** (`crypto.subtle`, AES-GCM) do odszyfrowania zaproszenia – jest od Chrome 37 / Firefox 34 /
+  Safari 11, ale tylko przez HTTPS (GitHub Pages zawsze ma HTTPS),
+- **moduły JS** (`<script type="module">`, Chrome 61 / Firefox 60 / Safari 11) i składnia ES2020 (`?.`, `??`),
+  do której przepisywany jest kod React 19 i aplikacji,
+- `String.prototype.replaceAll` (Chrome 85 / Firefox 77 / Safari 13.1), `history.state` / `replaceState` (wszędzie),
+- CSS: `:is()` i `aspect-ratio` (Chrome 88); w starszych Firefoksie i Safari mapa ma stałą wysokość,
+  a `100svh` ma zapas `100vh`.
+
+**Starsze przeglądarki** nie dostają pustej strony: mały skrypt w [`index.html`](index.html) (stara składnia ES5)
+sprawdza te funkcje, a gdy ich brak albo skrypt aplikacji się nie wczyta, pokazuje komunikat:
+„Ta przeglądarka nie potrafi otworzyć zaproszenia – prawdopodobnie jest zbyt stara. Zaktualizuj ją (…)
+albo skopiuj ten link i otwórz go w aktualnej przeglądarce Chrome lub Firefox.” Komunikat nie zawiera
+żadnych danych, a klucz zostaje w adresie, więc skopiowany link działa w innej przeglądarce.
+Nie ma żadnej wersji „awaryjnej” bez szyfrowania.
+
+Testy (Playwright): `npm run qa:smoke` – komputer, Pixel 7 (Chrome), Samsung Internet (Chromium z user
+agentem i ekranem Galaxy S24), Firefox na Androida (Gecko, wąski ekran, user agent Firefoksa – bez
+emulacji telefonu, której Playwright dla Firefoksa nie ma), stary mały telefon (320 px, Chrome 88, bez
+nowszych funkcji JS) i iPhone 15 (WebKit); `npm run qa:compat` – komunikat dla starych przeglądarek
+(brak WebCrypto, nieobsługiwana składnia, brak funkcji) i składnia zbudowanego skryptu.
+Błędy specyficzne dla samej przeglądarki Samsunga albo prawdziwego starego silnika trzeba sprawdzić
+na telefonie.
+
 ## Kod QR
 
 ```bash

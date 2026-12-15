@@ -16,6 +16,11 @@ UI text, comments and commit messages are in Polish.
     with working/blocked/non-persistent storage; Google requests are stubbed.
   - `npm run qa:leaks` – checks `dist/` and all git-tracked files for real invitation data or the key.
   - Ad-hoc Playwright scripts go in `.qa/<issue-id>/` (git-ignored, resolves `node_modules`).
+  - `npm run qa:compat` – build + old-browser fallback message (no WebCrypto, unparsable bundle, missing
+    APIs) and a syntax check of the built bundle against `build.target` (minimum versions: README).
+  - Browser profiles are shared in `scripts/qa/profiles.mjs` (use them in new QA scripts): desktop Chrome,
+    Pixel 7, Samsung Internet (UA), Firefox Android (Gecko; `npx playwright install firefox`), old small
+    phone (Chrome 88 UA, 320 px), iPhone 15.
 
 ## Privacy model – never break it
 

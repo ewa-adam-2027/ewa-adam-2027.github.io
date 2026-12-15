@@ -12,6 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "qr": "node scripts/generate-qr.mjs",
+    "qa:compat": "node scripts/qa/compat.mjs",
     "qa:leaks": "node scripts/qa/leak-check.mjs",
     "qa:maps": "node scripts/qa/maps.mjs",
     "qa:smoke": "node scripts/qa/smoke.mjs"

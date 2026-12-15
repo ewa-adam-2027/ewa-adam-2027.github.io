@@ -5,6 +5,9 @@ const messages = {
   'bad-key':
     'Ten link jest niepełny albo nieaktualny. Zeskanuj ponownie kod QR z papierowego zaproszenia.',
   error: 'Nie udało się wczytać zaproszenia. Sprawdź połączenie z internetem i odśwież stronę.',
+  // Ten sam tekst jest w index.html (komunikat dla przeglądarek, które nie uruchomią aplikacji).
+  unsupported:
+    'Ta przeglądarka nie potrafi otworzyć zaproszenia – prawdopodobnie jest zbyt stara. Zaktualizuj ją (np. w Sklepie Google Play) albo skopiuj ten link i otwórz go w aktualnej przeglądarce Chrome lub Firefox.',
 }
 
 // Widok bez klucza: sama oprawa graficzna, bez żadnych danych zaproszenia.

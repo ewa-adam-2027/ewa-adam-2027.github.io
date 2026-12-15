@@ -111,8 +111,20 @@ async function decrypt(keyText, payload) {
   return JSON.parse(new TextDecoder().decode(plain))
 }
 
-// Zwraca { status: 'ready', invitation } albo { status: 'locked', reason: 'no-key' | 'bad-key' | 'error' }.
+// Przeglądarka bez WebCrypto (crypto.subtle z AES-GCM) nie odszyfruje zaproszenia – np. bardzo stara
+// albo strona otwarta bez HTTPS. Wtedy prosimy o inną przeglądarkę, zamiast mylić gościa „złym linkiem”.
+const canDecrypt = () => {
+  try {
+    return typeof crypto.subtle?.decrypt === 'function' && typeof TextDecoder === 'function'
+  } catch {
+    return false
+  }
+}
+
+// Zwraca { status: 'ready', invitation }
+// albo { status: 'locked', reason: 'no-key' | 'bad-key' | 'error' | 'unsupported' }.
 export async function loadInvitation() {
+  if (!canDecrypt()) return { status: 'locked', reason: 'unsupported' } // klucz zostaje w adresie i pamięci
   const urlKey = keyFromUrl()
   // Klucz z adresu (świeżo zeskanowany kod) ma pierwszeństwo; bez niego próbujemy zapamiętanych.
   const candidates = urlKey ? [urlKey] : [...new Set([keyFromHistory(), ...storedKeys()].filter(Boolean))]
