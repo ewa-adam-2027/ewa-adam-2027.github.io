@@ -1,0 +1,87 @@
+{
+  "couple": {
+    "bride": "[Imię Panny Młodej]",
+    "groom": "[Imię Pana Młodego]",
+    "photo": null
+  },
+  "wedding": {
+    "date": "[dd.mm.rrrr]",
+    "rsvpDeadline": "[dd.mm.rrrr]"
+  },
+  "venues": [
+    {
+      "id": "ceremony",
+      "label": "Ślub",
+      "time": "[Godzina]",
+      "name": "[Kościół]",
+      "address": "[Ulica 1, 00-000 Miejscowość]",
+      "coords": "52.2297,21.0122",
+      "description": "Uroczysta msza święta, podczas której powiemy sobie sakramentalne „tak”.",
+      "illustration": "church",
+      "photo": null
+    },
+    {
+      "id": "reception",
+      "label": "Wesele",
+      "time": "[Godzina]",
+      "name": "[Sala weselna]",
+      "address": "[Ulica 2, 00-000 Miejscowość]",
+      "coords": "52.2297,21.0122",
+      "description": "Po ceremonii zapraszamy na przyjęcie weselne w [nazwa sali].",
+      "illustration": "hall",
+      "photo": null
+    }
+  ],
+  "bus": {
+    "lead": [
+      "Dla Gości z okolic [miejscowość] przygotowaliśmy autokar. Wyjedzie z ",
+      {
+        "strong": "[miejsce wyjazdu] o godzinie [gg:mm]"
+      },
+      ", zawiezie Was do Kościoła, a po mszy na salę weselną. Po zakończeniu zabawy odwiezie wszystkich z powrotem."
+    ],
+    "outbound": [
+      {
+        "place": "[Miejsce wyjazdu]",
+        "time": "[gg:mm]",
+        "note": "wyjazd"
+      },
+      {
+        "place": "[Kościół]",
+        "time": "[gg:mm]",
+        "note": "ceremonia ślubna"
+      },
+      {
+        "place": "[Sala weselna]",
+        "time": "po mszy",
+        "note": "przyjęcie weselne"
+      }
+    ],
+    "return": [
+      {
+        "place": "[Sala weselna]",
+        "time": "po zakończeniu zabawy",
+        "note": "wyjazd"
+      },
+      {
+        "place": "[Miejsce powrotu]",
+        "note": "powrót"
+      }
+    ],
+    "returnNote": "[Uwagi o drodze powrotnej]"
+  },
+  "contacts": [
+    {
+      "role": "Panna Młoda",
+      "name": "[Imię]",
+      "email": "panna.mloda@example.com",
+      "phone": "+48 600 000 000"
+    },
+    {
+      "role": "Pan Młody",
+      "name": "[Imię]",
+      "email": "pan.mlody@example.com",
+      "phone": "+48 600 000 001"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+node_modules
+dist
+*.local
+.DS_Store
+npm-debug.log*
+qr-zaproszenie.*
+
+# Prawdziwe dane zaproszenia i klucz – tylko lokalnie i w sekretach GitHuba
+config.json
+.wedding-key
+public/zaproszenie.enc

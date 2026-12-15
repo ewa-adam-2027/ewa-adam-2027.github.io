@@ -1,0 +1,564 @@
+:root {
+  --cream: #fbf5ec;
+  --paper: #fffdf9;
+  --rose: #f4b6c2;
+  --rose-deep: #d97f93;
+  --mint: #cfe8d3;
+  --sage: #9cc5a1;
+  --lavender: #cdbde6;
+  --butter: #f9dd94;
+  --butter-deep: #e5b956;
+  --sky: #bcd8ee;
+  --sky-deep: #8fb5d6;
+  --ink: #5b4a5e;
+  --ink-soft: #8a7a8c;
+
+  --font-script: 'Great Vibes', cursive;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Lora', Georgia, serif;
+
+  --radius: 22px;
+  --shadow: 0 10px 30px rgba(91, 74, 94, 0.12);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background-color: var(--cream);
+  /* delikatny wzór kropek jak na haftowanym płótnie */
+  background-image: radial-gradient(rgba(156, 197, 161, 0.18) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+/* ---------- Hero / zaproszenie ---------- */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 48px 16px;
+}
+
+.hero__card {
+  position: relative;
+  z-index: 1;
+  width: min(560px, 100%);
+  padding: 32px 24px 40px;
+  text-align: center;
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 2px solid var(--rose);
+  outline: 6px solid var(--paper);
+  outline-offset: -14px;
+}
+
+.hero__card::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1.5px dashed var(--sage);
+  border-radius: calc(var(--radius) - 8px);
+  pointer-events: none;
+}
+
+.hero__lead {
+  margin: 12px 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.25rem;
+  color: var(--ink-soft);
+}
+
+.hero__title {
+  margin: 0;
+  font-family: var(--font-script);
+  font-weight: 400;
+  font-size: clamp(3rem, 12vw, 4.5rem);
+  line-height: 1.1;
+  color: var(--rose-deep);
+}
+
+.hero__names {
+  margin: 8px 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.4rem, 5vw, 1.8rem);
+  font-weight: 600;
+}
+
+.hero__amp {
+  font-family: var(--font-script);
+  font-weight: 400;
+  font-size: 2.2rem;
+  color: var(--sage);
+}
+
+.hero__picture {
+  margin: 0 auto 12px;
+  max-width: 340px;
+}
+
+.hero__date {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 4px 20px;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  border-top: 2px solid var(--butter);
+  border-bottom: 2px solid var(--butter);
+}
+
+.hero__text {
+  margin: 0 auto 24px;
+  max-width: 420px;
+  font-size: 1rem;
+}
+
+/* ---------- Ornamenty ---------- */
+
+.bouquet {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+}
+
+.bouquet > svg {
+  margin: 0 -8px;
+}
+
+.bouquet__leaf {
+  margin: 0 -10px !important;
+}
+
+/* Warstwa ozdób nie zajmuje miejsca w siatce nagłówka – karta zawsze jest na środku. */
+.floating-flowers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.floating-flowers .ff {
+  position: absolute;
+  opacity: 0.55;
+  animation: sway 9s ease-in-out infinite;
+}
+
+.ff--1 { top: 4%; left: -30px; }
+.ff--2 { top: 12%; right: -20px; animation-delay: -2s; }
+.ff--3 { bottom: 14%; left: 6%; animation-delay: -4s; }
+.ff--4 { bottom: -24px; right: 8%; animation-delay: -6s; }
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-6deg) scale(1); }
+  50% { transform: rotate(6deg) scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-flowers .ff { animation: none; }
+  html { scroll-behavior: auto; }
+}
+
+.folk-divider {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* ---------- Sekcje ---------- */
+
+.section {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 56px 16px;
+  text-align: center;
+}
+
+.section__title {
+  margin: 0;
+  font-family: var(--font-script);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 9vw, 3.4rem);
+  color: var(--rose-deep);
+}
+
+.section__subtitle {
+  margin: 4px auto 32px;
+  max-width: 560px;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.picture {
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+img.picture {
+  aspect-ratio: 16 / 11;
+  object-fit: cover;
+}
+
+.picture--placeholder {
+  position: relative;
+}
+
+/* ---------- Miejsca ---------- */
+
+.venues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 28px;
+}
+
+.venue {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 36px 20px 24px;
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border-top: 6px solid var(--rose);
+  text-align: center;
+}
+
+.venue:nth-child(2) {
+  border-top-color: var(--sage);
+}
+
+.venue__badge {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 18px 4px 6px;
+  background: var(--paper);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.venue__time {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--rose-deep);
+}
+
+.venue__name {
+  margin: 4px 0;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.venue__address {
+  margin: 0;
+  font-weight: 600;
+}
+
+.venue__desc {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+}
+
+/* opis wypełnia wolne miejsce – mapy i przyciski w obu kartach są na tej samej wysokości */
+.venue__body {
+  flex: 1;
+}
+
+.venue__map {
+  overflow: hidden;
+  border-radius: 16px;
+  border: 2px solid var(--mint);
+  aspect-ratio: 4 / 3;
+  background: var(--mint);
+}
+
+.venue__map iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* ---------- Przyciski ---------- */
+
+.btn {
+  display: inline-block;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: var(--rose-deep);
+  color: #fff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(217, 127, 147, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(217, 127, 147, 0.45);
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--butter-deep);
+  outline-offset: 3px;
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--rose-deep);
+  border: 2px solid var(--rose);
+  box-shadow: none;
+}
+
+/* ---------- RSVP ---------- */
+
+.contacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.contact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 24px 16px;
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 2px dashed var(--lavender);
+}
+
+.contact__role {
+  margin: 8px 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.1rem;
+  color: var(--ink-soft);
+}
+
+.contact__name {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.contact__link {
+  padding: 6px 12px;
+  border-radius: 999px;
+  text-decoration: none;
+  word-break: break-all;
+  transition: background 0.15s ease;
+}
+
+.contact__link:hover,
+.contact__link:focus-visible {
+  background: var(--mint);
+}
+
+.rsvp__note {
+  margin: 28px auto 0;
+  max-width: 480px;
+  color: var(--ink-soft);
+}
+
+/* ---------- Stopka ---------- */
+
+.footer {
+  padding: 40px 16px 56px;
+  text-align: center;
+  background: linear-gradient(180deg, transparent, rgba(244, 182, 194, 0.25));
+}
+
+.footer__names {
+  margin: 8px 0 0;
+  font-family: var(--font-script);
+  font-size: 2.4rem;
+  color: var(--rose-deep);
+}
+
+.footer__date {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+}
+
+.footer__thanks {
+  margin: 8px 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* ---------- Autokar ---------- */
+
+.bus {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 28px 20px;
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border-top: 6px solid var(--sky-deep);
+}
+
+.bus__art {
+  width: min(320px, 100%);
+  margin: 0 auto 8px;
+}
+
+.bus__lead {
+  margin: 0 auto 24px;
+  max-width: 620px;
+}
+
+.routes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+  text-align: left;
+}
+
+.route {
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: rgba(188, 216, 238, 0.25);
+}
+
+.route:nth-child(2) {
+  background: rgba(205, 189, 230, 0.25);
+}
+
+.route__title {
+  margin: 0 0 12px;
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  color: var(--rose-deep);
+}
+
+.route__stops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.route__stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 16px 28px;
+}
+
+.route__stop:last-child {
+  padding-bottom: 0;
+}
+
+/* linia łącząca przystanki */
+.route__stop:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 16px;
+  bottom: 0;
+  border-left: 2px dashed var(--sage);
+}
+
+.route__dot {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--butter);
+  border: 3px solid var(--rose);
+}
+
+.route__place {
+  font-weight: 600;
+}
+
+.route__meta {
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.bus__ask {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 2px dashed var(--rose);
+  text-align: left;
+}
+
+.bus__ask svg {
+  flex: none;
+}
+
+.bus__ask p {
+  margin: 0;
+}
+
+.route__note {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--lavender);
+  font-size: 0.92rem;
+  font-style: italic;
+}

@@ -1,0 +1,25 @@
+{
+  "name": "wedding-page",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Cyfrowe zaproszenie na ślub i wesele – landing page dla kodu QR z zaproszenia.",
+  "scripts": {
+    "encrypt": "node scripts/encrypt-config.mjs",
+    "predev": "npm run -s encrypt",
+    "dev": "vite",
+    "prebuild": "npm run -s encrypt",
+    "build": "vite build",
+    "preview": "vite preview",
+    "qr": "node scripts/generate-qr.mjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.1.2",
+    "qrcode": "^1.5.4",
+    "vite": "^8.3.5"
+  }
+}
