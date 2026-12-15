@@ -3,7 +3,10 @@
 //   1. bez klucza: widok zablokowany, w treści strony brak prawdziwych danych,
 //   2. z kluczem z kodu QR: pełne zaproszenie (wszystkie sekcje), klucz znika z paska adresu,
 //   3. odświeżenie po zeskanowaniu: zaproszenie nadal widoczne,
-//   4. błędny klucz: komunikat o niepełnym linku.
+//   4. błędny klucz: komunikat o niepełnym linku,
+//   5. linki w obrębie strony (#miejsca, #autokar), napis przycisku Map (telefon / komputer),
+//      linki e-mail/telefon i brak przewijania strony w poziomie.
+// Profile przeglądarek (w tym Samsung Internet, Firefox na Androida, stary mały telefon): profiles.mjs.
 // Zrzuty ekranu trafiają do katalogu wyników (domyślnie nowy katalog w /tmp).
 //
 // Użycie: node scripts/qa/smoke.mjs [--no-build] [--out <katalog>]
@@ -12,9 +15,9 @@ import { execSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { chromium, devices, webkit } from 'playwright'
 import { preview } from 'vite'
 import { readKey, sensitiveStrings } from './sensitive.mjs'
+import { newContext, profiles } from './profiles.mjs'
 
 const args = process.argv.slice(2)
 const outIndex = args.indexOf('--out')
@@ -28,12 +31,6 @@ const secrets = sensitiveStrings()
 const server = await preview({ preview: { port: 0, strictPort: false, host: '127.0.0.1' }, logLevel: 'silent' })
 const base = server.resolvedUrls.local[0]
 
-const profiles = [
-  { name: 'desktop-chrome', type: chromium, options: { viewport: { width: 1280, height: 900 } } },
-  { name: 'android-pixel7', type: chromium, options: devices['Pixel 7'] },
-  { name: 'iphone15-webkit', type: webkit, options: devices['iPhone 15'] },
-]
-
 const results = []
 const check = (profile, name, ok, detail = '') => {
   results.push({ profile, name, ok, detail })
@@ -41,7 +38,8 @@ const check = (profile, name, ok, detail = '') => {
 }
 const leaked = (text) => secrets.filter((s) => text.includes(s))
 
-for (const { name, type, options } of profiles) {
+for (const profile of profiles) {
+  const { name, type } = profile
   let browser
   try {
     browser = await type.launch()
@@ -52,7 +50,7 @@ for (const { name, type, options } of profiles) {
   }
   try {
     // 1. Bez klucza
-    let context = await browser.newContext(options)
+    let context = await newContext(browser, profile)
     let page = await context.newPage()
     await page.goto(base)
     await page.getByText('zeskanuj kod QR', { exact: false }).waitFor({ timeout: 10000 }).catch(() => {})
@@ -64,7 +62,7 @@ for (const { name, type, options } of profiles) {
     await context.close()
 
     // 2. Z kluczem (jak po zeskanowaniu kodu QR)
-    context = await browser.newContext(options)
+    context = await newContext(browser, profile)
     page = await context.newPage()
     await page.goto(`${base}#k=${key}`)
     const unlocked = await page.locator('#potwierdzenie').waitFor({ timeout: 10000 }).then(() => true, () => false)
@@ -80,10 +78,28 @@ for (const { name, type, options } of profiles) {
     const afterReload = await page.locator('#potwierdzenie').waitFor({ timeout: 10000 }).then(() => true, () => false)
     check(name, 'odświeżenie po zeskanowaniu: nadal odblokowane', afterReload)
     await page.screenshot({ path: join(out, `${name}-3-po-odswiezeniu.png`) })
+
+    // 5. Linki w obrębie strony, przyciski Map, kontakt, układ
+    for (const id of ['miejsca', 'autokar']) {
+      await page.locator(`a[href="#${id}"]`).first().click()
+      await page.waitForTimeout(800)
+      const top = await page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top)
+      check(name, `link #${id}: przewija do sekcji`, page.url().endsWith(`#${id}`) && Math.abs(top) < 120, `top=${Math.round(top)}`)
+    }
+    await page.reload()
+    const afterLinks = await page.locator('#potwierdzenie').waitFor({ timeout: 10000 }).then(() => true, () => false)
+    check(name, 'odświeżenie po linku #: nadal odblokowane', afterLinks)
+    const label = profile.mobile ? 'Prowadź z mojej lokalizacji' : 'Wyznacz trasę w Google Maps'
+    const labels = await page.locator('.venue a.btn').allTextContents()
+    check(name, `przyciski Map: „${label}”`, labels.length > 0 && labels.every((t) => t.trim() === label))
+    const hrefs = await page.locator('#potwierdzenie a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+    check(name, 'kontakt: linki e-mail i telefon', hrefs.some((h) => h?.startsWith('mailto:')) && hrefs.some((h) => h?.startsWith('tel:')))
+    const [scrollWidth, width] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])
+    check(name, 'brak przewijania w poziomie', scrollWidth <= width, `${scrollWidth} > ${width}`)
     await context.close()
 
     // 4. Błędny klucz
-    context = await browser.newContext(options)
+    context = await newContext(browser, profile)
     page = await context.newPage()
     await page.goto(`${base}#k=${'A'.repeat(key.length)}`)
     const bad = await page.getByText('niepełny albo nieaktualny', { exact: false }).waitFor({ timeout: 10000 }).then(() => true, () => false)
