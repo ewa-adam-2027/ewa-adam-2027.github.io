@@ -9,3 +9,7 @@ qr-zaproszenie.*
 config.json
 .wedding-key
 public/zaproszenie.enc
+
+# Zgłoszenia (issues) i robocze testy QA – tylko lokalnie, repozytorium jest publiczne
+issues/
+.qa/

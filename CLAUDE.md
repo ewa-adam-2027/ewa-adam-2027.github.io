@@ -1,0 +1,40 @@
+# Wedding page – notes for Claude
+
+Digital wedding invitation (React + Vite) opened from a QR code on the paper invitation.
+Live: https://ewa-adam-2027.github.io/ (repo `ewa-adam-2027/ewa-adam-2027.github.io`, **public**).
+UI text, comments and commit messages are in Polish.
+
+## Environment
+
+- Node is not on the system PATH. Before any `npm`/`node`/`npx` command run:
+  `export PATH=$HOME/.local/share/node/bin:$PATH`
+- Build: `npm run build` (runs `npm run encrypt` first). Dev server: `npm run dev`.
+- QA tools (Playwright, Chromium; WebKit needs `libavif16` installed on the host):
+  - `npm run qa:smoke` – build + browser regression tests on desktop/Android/iPhone profiles, screenshots.
+  - `npm run qa:leaks` – checks `dist/` and all git-tracked files for real invitation data or the key.
+  - Ad-hoc Playwright scripts go in `.qa/<issue-id>/` (git-ignored, resolves `node_modules`).
+
+## Privacy model – never break it
+
+- Real data (names, date, places, phones, e-mails) lives only in `config.json` (git-ignored) and the
+  GitHub secret `WEDDING_CONFIG`. `config.example.json` holds placeholders only.
+- The build encrypts it (AES-256-GCM) into `public/zaproszenie.enc`; the key is in `.wedding-key`
+  (git-ignored) and secret `WEDDING_KEY`, and reaches guests via the QR link `…/#k=<key>`.
+- Never commit, print, or paste the key or real data into tracked files, commit messages, PR text or
+  issue files – write `#k=<key>` instead. Never put real data in source code (it would be public).
+- Never regenerate the key (`--new-key`): it invalidates every printed QR code.
+- Do not change GitHub secrets, Pages settings, rulesets or other repo settings unless the user asks.
+
+## Git workflow
+
+- `develop` is the default branch; **every push/merge to `develop` deploys the live site**.
+- Work on a branch, open a PR into `develop`; the user merges. Never push to `develop` directly,
+  never force-push, never merge PRs unless the user explicitly asks.
+- Commits use the private address already set in the local git config (`…@users.noreply.github.com`).
+
+## Issues
+
+Local issue tracker in `issues/` (git-ignored): `issues/new/` (open, any status) and `issues/done/`.
+- `/issue` – record an issue the user describes (skill `.claude/skills/issue`).
+- `/resolve-issues` – engineer agent fixes, QA agent verifies, PR for the user to merge
+  (skill `.claude/skills/resolve-issues`, agents in `.claude/agents/`).

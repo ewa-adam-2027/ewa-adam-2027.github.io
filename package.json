@@ -11,7 +11,9 @@
     "prebuild": "npm run -s encrypt",
     "build": "vite build",
     "preview": "vite preview",
-    "qr": "node scripts/generate-qr.mjs"
+    "qr": "node scripts/generate-qr.mjs",
+    "qa:leaks": "node scripts/qa/leak-check.mjs",
+    "qa:smoke": "node scripts/qa/smoke.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -19,6 +21,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.1.2",
+    "playwright": "^1.66.0",
     "qrcode": "^1.5.4",
     "vite": "^8.3.5"
   }
