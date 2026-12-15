@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useInvitation } from '../invitation.js'
 import { directionsUrl, isMobileDevice, mapEmbedUrl } from '../maps.js'
 import { Picture } from './Illustrations.jsx'
@@ -37,9 +37,9 @@ function VenueCard({ venue, mobile }) {
 
 export default function Venues() {
   const { venues } = useInvitation()
-  // Wykrywanie po stronie klienta – na telefonie link uruchamia nawigację z bieżącej lokalizacji.
-  const [mobile, setMobile] = useState(false)
-  useEffect(() => setMobile(isMobileDevice()), [])
+  // Na telefonie link uruchamia nawigację z bieżącej lokalizacji. Wykrywamy od razu przy pierwszym
+  // renderze (strona działa tylko w przeglądarce), żeby nigdy nie pokazać linku dla komputera.
+  const [mobile] = useState(isMobileDevice)
 
   return (
     <section className="section" id="miejsca">
