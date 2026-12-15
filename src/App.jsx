@@ -1,4 +1,5 @@
 import { useInvitation } from './invitation.js'
+import { useScrollMemory } from './scroll.js'
 import Hero from './components/Hero.jsx'
 import Venues from './components/Venues.jsx'
 import Bus from './components/Bus.jsx'
@@ -7,6 +8,7 @@ import { Bouquet, Divider } from './components/Ornaments.jsx'
 
 export default function App() {
   const { couple, wedding } = useInvitation()
+  useScrollMemory()
   return (
     <>
       <Hero />
