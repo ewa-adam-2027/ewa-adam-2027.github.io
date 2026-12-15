@@ -30,6 +30,8 @@ function VenueCard({ venue, mobile }) {
       </div>
       <a className="btn" href={directionsUrl(query, mobile)} target="_blank" rel="noopener noreferrer">
         {mobile ? 'Prowadź z mojej lokalizacji' : 'Wyznacz trasę w Google Maps'}
+        {/* czytnik ekranu: dokąd prowadzi przycisk (oba przyciski wyglądają tak samo) */}
+        <span className="sr-only"> – {venue.name}</span>
       </a>
     </article>
   )

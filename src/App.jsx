@@ -21,7 +21,11 @@ export default function App() {
       <footer className="footer">
         <Bouquet />
         <p className="footer__names">
-          {couple.bride} <span className="footer__amp">&amp;</span> {couple.groom}
+          {couple.bride}{' '}
+          <span className="footer__amp" aria-hidden="true">
+            &amp;
+          </span>
+          <span className="sr-only">i</span> {couple.groom}
         </p>
         <p className="footer__date">{wedding.date}</p>
         <p className="footer__thanks">Do zobaczenia!</p>

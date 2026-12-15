@@ -3,7 +3,7 @@ import { Emblem } from './Ornaments.jsx'
 
 function BusIllustration() {
   return (
-    <svg className="bus__art" viewBox="0 0 320 130" role="img" aria-label="Ilustracja autokaru">
+    <svg className="bus__art" viewBox="0 0 320 130" role="img" aria-label="Ilustracja: autokar">
       <path d="M0 116 H320" stroke="var(--sage)" strokeWidth="2" strokeDasharray="10 8" />
       <rect x="30" y="24" width="250" height="78" rx="18" fill="var(--sky)" />
       <rect x="30" y="72" width="250" height="14" fill="var(--rose)" opacity="0.8" />

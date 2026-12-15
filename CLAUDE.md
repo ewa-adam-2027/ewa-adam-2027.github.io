@@ -12,6 +12,10 @@ UI text, comments and commit messages are in Polish.
 - QA tools (Playwright, Chromium; WebKit needs `libavif16` installed on the host):
   - `npm run qa:smoke` – build + browser regression tests on desktop/Android/iPhone profiles, screenshots.
   - `npm run qa:leaks` – checks `dist/` and all git-tracked files for real invitation data or the key.
+  - `npm run qa:a11y` – build + accessibility: axe-core (WCAG 2.1 AA, no serious/critical), text contrast
+    incl. gold gradients, headings/link names/hidden ornaments, 200% text and 200% zoom on phones (nothing
+    cut off/overlapping, no sideways scroll), keyboard focus, reduced motion. Desktop, Pixel 7, 360 px
+    Android, Firefox 360 px, iPhone 15; axe details with real text go to the output dir only.
   - Ad-hoc Playwright scripts go in `.qa/<issue-id>/` (git-ignored, resolves `node_modules`).
 
 ## Privacy model – never break it

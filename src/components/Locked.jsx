@@ -10,7 +10,7 @@ const messages = {
 // Widok bez klucza: sama oprawa graficzna, bez żadnych danych zaproszenia.
 export default function Locked({ reason }) {
   return (
-    <header className="hero hero--locked">
+    <main className="hero hero--locked">
       <FloatingFlowers />
       <div className="hero__card">
         <Bouquet />
@@ -18,6 +18,6 @@ export default function Locked({ reason }) {
         <h1 className="hero__title">Ślub i Wesele</h1>
         <p className="hero__text">{messages[reason] ?? messages['no-key']}</p>
       </div>
-    </header>
+    </main>
   )
 }
