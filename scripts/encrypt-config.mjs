@@ -1,4 +1,4 @@
-// Szyfruje dane zaproszenia (AES-256-GCM) do public/zaproszenie.enc.
+// Szyfruje dane zaproszenia (AES-GCM) do public/zaproszenie.enc.
 // Na GitHubie publikowany jest tylko szyfrogram; klucz trafia do gościa w kodzie QR (po znaku #).
 //
 // Źródła (pierwsze dostępne):
@@ -8,12 +8,18 @@
 // Użycie:
 //   npm run encrypt               – szyfruje (wywoływane automatycznie przed dev/build)
 //   npm run encrypt -- --new-key  – tworzy nowy klucz w .wedding-key (stare kody QR przestaną działać!)
+//                                   --long – dawny, dłuższy klucz (32 bajty) zamiast domyślnego 16-bajtowego
+//
+// Klucz: 16 bajtów (128 bitów, AES-128-GCM, 22 znaki base64url) – krótszy link, więc mniej gęsty kod QR –
+// albo 32 bajty (256 bitów, AES-256-GCM, 43 znaki; pierwotny format). Oba są w pełni losowe,
+// a szyfrowanie zawsze uwierzytelnione (GCM); strona przyjmuje oba (WebCrypto rozpoznaje długość klucza).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { randomBytes, webcrypto } from 'node:crypto'
 
 const KEY_FILE = '.wedding-key'
 const CONFIG_FILE = 'config.json'
 const OUT_FILE = 'public/zaproszenie.enc'
+const KEY_LENGTHS = [16, 32] // bajty: AES-128 / AES-256 (AES-192 nie działa w Chrome)
 
 const fail = (msg) => {
   console.error(`✖ ${msg}`)
@@ -24,7 +30,8 @@ if (process.argv.includes('--new-key')) {
   if (existsSync(KEY_FILE) && !process.argv.includes('--force')) {
     fail(`${KEY_FILE} już istnieje. Nowy klucz unieważni wydrukowane kody QR – dodaj --force, jeśli na pewno.`)
   }
-  writeFileSync(KEY_FILE, randomBytes(32).toString('base64url') + '\n', { mode: 0o600 })
+  const length = process.argv.includes('--long') ? 32 : 16
+  writeFileSync(KEY_FILE, randomBytes(length).toString('base64url') + '\n', { mode: 0o600 })
   console.log(`Zapisano nowy klucz w ${KEY_FILE}. Ustaw go też na GitHubie: gh secret set WEDDING_KEY < ${KEY_FILE}`)
   process.exit(0)
 }
@@ -48,7 +55,9 @@ for (const field of ['couple', 'wedding', 'venues', 'bus', 'contacts']) {
 if (!Array.isArray(config.bus.lead)) fail('Pole "bus.lead" musi być listą (wzór: config.example.json).')
 
 const keyBytes = Buffer.from(rawKey, 'base64url')
-if (keyBytes.length !== 32) fail('Klucz musi mieć 32 bajty (base64url). Utwórz nowy: npm run encrypt -- --new-key')
+if (!/^[A-Za-z0-9_-]+$/.test(rawKey) || !KEY_LENGTHS.includes(keyBytes.length)) {
+  fail('Klucz musi mieć 16 albo 32 bajty (base64url). Utwórz nowy: npm run encrypt -- --new-key')
+}
 
 const key = await webcrypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['encrypt'])
 const iv = randomBytes(12)
