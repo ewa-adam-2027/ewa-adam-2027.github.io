@@ -68,9 +68,14 @@ export const profiles = [
   { name: 'iphone15-webkit', type: webkit, mobile: true, options: devices['iPhone 15'] },
 ]
 
+// Język telefonu dla testów obu wersji strony: polski → strona po polsku, każdy inny → po angielsku.
+export const LOCALES = { pl: 'pl-PL', en: 'en-US' }
+
 // Nowy kontekst przeglądarki dla profilu (z wstrzykniętym skryptem `init`, jeśli jest).
-export async function newContext(browser, profile) {
-  const context = await browser.newContext(profile.options)
+// `extra` – dodatkowe opcje Playwrighta, np. { locale: LOCALES.en }. Bez języka: polski telefon
+// (Playwright domyślnie udaje en-US, a testy bez podanego języka sprawdzają wersję polską).
+export async function newContext(browser, profile, extra = {}) {
+  const context = await browser.newContext({ locale: LOCALES.pl, ...profile.options, ...extra })
   if (profile.init) await context.addInitScript(profile.init)
   return context
 }

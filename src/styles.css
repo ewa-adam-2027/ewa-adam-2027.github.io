@@ -84,6 +84,59 @@ a {
   display: grid;
   place-items: center;
   padding: 48px 16px;
+  /* miejsce na przełącznik języka nad kartą (rośnie razem z tekstem) */
+  padding-top: calc(2.25rem + 28px);
+}
+
+/* ---------- Przełącznik języka „PL | EN” (prawy górny róg) ---------- */
+
+.lang-switch {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1;
+  background: var(--paper);
+  border: 1px solid var(--rose);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+}
+
+.lang-switch__item {
+  display: flex;
+  align-items: center;
+}
+
+.lang-switch__sep {
+  padding: 0 1px;
+  color: var(--ink-soft);
+}
+
+.lang-switch__btn {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 2.5rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.lang-switch__btn[aria-pressed='true'] {
+  background: var(--rose-deep);
+  color: #fff;
 }
 
 .hero__card {

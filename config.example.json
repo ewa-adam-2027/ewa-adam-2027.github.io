@@ -11,74 +11,131 @@
   "venues": [
     {
       "id": "ceremony",
-      "label": "Ślub",
-      "time": "[Godzina]",
+      "label": {
+        "pl": "Ślub",
+        "en": "Ceremony"
+      },
+      "time": {
+        "pl": "[Godzina]",
+        "en": "[Time]"
+      },
       "name": "[Kościół]",
       "address": "[Ulica 1, 00-000 Miejscowość]",
       "coords": "52.2297,21.0122",
-      "description": "Uroczysta msza święta, podczas której powiemy sobie sakramentalne „tak”.",
+      "description": {
+        "pl": "Uroczysta msza święta, podczas której powiemy sobie sakramentalne „tak”.",
+        "en": "A solemn holy mass at which we will say our wedding vows."
+      },
       "illustration": "church",
       "photo": null
     },
     {
       "id": "reception",
-      "label": "Wesele",
-      "time": "[Godzina]",
+      "label": {
+        "pl": "Wesele",
+        "en": "Reception"
+      },
+      "time": {
+        "pl": "[Godzina]",
+        "en": "[Time]"
+      },
       "name": "[Sala weselna]",
       "address": "[Ulica 2, 00-000 Miejscowość]",
       "coords": "52.2297,21.0122",
-      "description": "Po ceremonii zapraszamy na przyjęcie weselne w [nazwa sali].",
+      "description": {
+        "pl": "Po ceremonii zapraszamy na przyjęcie weselne w [nazwa sali].",
+        "en": "After the ceremony, please join us for the wedding reception at [venue name]."
+      },
       "illustration": "hall",
       "photo": null
     }
   ],
   "bus": {
-    "lead": [
-      "Dla Gości z okolic [miejscowość] przygotowaliśmy autokar. Wyjedzie z ",
-      {
-        "strong": "[miejsce wyjazdu] o godzinie [gg:mm]"
-      },
-      ", zawiezie Was do Kościoła, a po mszy na salę weselną. Po zakończeniu zabawy odwiezie wszystkich z powrotem."
-    ],
+    "lead": {
+      "pl": [
+        "Dla Gości z okolic [miejscowość] przygotowaliśmy autokar. Wyjedzie z ",
+        {
+          "strong": "[miejsce wyjazdu] o godzinie [gg:mm]"
+        },
+        ", zawiezie Was do Kościoła, a po mszy na salę weselną. Po zakończeniu zabawy odwiezie wszystkich z powrotem."
+      ],
+      "en": [
+        "For Guests from around [town] we have arranged a coach. It leaves ",
+        {
+          "strong": "[departure point] at [hh:mm]"
+        },
+        ", takes you to the church and, after the mass, to the reception venue. When the party is over, it will take everyone back."
+      ]
+    },
     "outbound": [
       {
         "place": "[Miejsce wyjazdu]",
         "time": "[gg:mm]",
-        "note": "wyjazd"
+        "note": {
+          "pl": "wyjazd",
+          "en": "departure"
+        }
       },
       {
         "place": "[Kościół]",
         "time": "[gg:mm]",
-        "note": "ceremonia ślubna"
+        "note": {
+          "pl": "ceremonia ślubna",
+          "en": "wedding ceremony"
+        }
       },
       {
         "place": "[Sala weselna]",
-        "time": "po mszy",
-        "note": "przyjęcie weselne"
+        "time": {
+          "pl": "po mszy",
+          "en": "after the mass"
+        },
+        "note": {
+          "pl": "przyjęcie weselne",
+          "en": "wedding reception"
+        }
       }
     ],
     "return": [
       {
         "place": "[Sala weselna]",
-        "time": "po zakończeniu zabawy",
-        "note": "wyjazd"
+        "time": {
+          "pl": "po zakończeniu zabawy",
+          "en": "when the party is over"
+        },
+        "note": {
+          "pl": "wyjazd",
+          "en": "departure"
+        }
       },
       {
         "place": "[Miejsce powrotu]",
-        "note": "powrót"
+        "note": {
+          "pl": "powrót",
+          "en": "return"
+        }
       }
     ],
-    "returnNote": "[Uwagi o drodze powrotnej]"
+    "returnNote": {
+      "pl": "[Uwagi o drodze powrotnej]",
+      "en": "[Notes about the return journey]"
+    }
   },
   "contacts": [
     {
-      "role": "Panna Młoda",
+      "role": {
+        "pl": "Panna Młoda",
+        "en": "Bride"
+      },
       "name": "[Imię]",
       "email": "panna.mloda@example.com",
       "phone": "+48 600 000 000"
     },
     {
-      "role": "Pan Młody",
+      "role": {
+        "pl": "Pan Młody",
+        "en": "Groom"
+      },
       "name": "[Imię]",
       "email": "pan.mlody@example.com",
       "phone": "+48 600 000 001"

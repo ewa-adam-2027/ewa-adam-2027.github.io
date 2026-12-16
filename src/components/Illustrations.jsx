@@ -1,4 +1,6 @@
-// Placeholdery ilustracji: Para Młoda, kościół, sala weselna.
+import { useTexts } from '../i18n.js'
+
+// Placeholdery ilustracji: Para Młoda, kościół, sala weselna (opis dla czytnika ekranu: texts.js).
 // Gdy w danych zaproszenia (config.json) zostanie podane zdjęcie (`photo`), komponent <Picture> wyświetli je zamiast ilustracji.
 
 function CrownFlower({ x, y, color }) {
@@ -12,9 +14,9 @@ function CrownFlower({ x, y, color }) {
   )
 }
 
-export function CoupleIllustration() {
+export function CoupleIllustration({ label }) {
   return (
-    <svg viewBox="0 0 320 260" role="img" aria-label="Ilustracja: Panna Młoda i Pan Młody">
+    <svg viewBox="0 0 320 260" role="img" aria-label={label}>
       <ellipse cx="160" cy="244" rx="130" ry="10" fill="var(--sage)" opacity="0.25" />
 
       {/* Panna Młoda */}
@@ -89,9 +91,9 @@ export function CoupleIllustration() {
   )
 }
 
-export function ChurchIllustration() {
+export function ChurchIllustration({ label }) {
   return (
-    <svg viewBox="0 0 320 220" role="img" aria-label="Ilustracja: kościół">
+    <svg viewBox="0 0 320 220" role="img" aria-label={label}>
       <rect width="320" height="220" fill="var(--sky)" opacity="0.35" />
       <circle cx="262" cy="46" r="20" fill="var(--butter)" opacity="0.9" />
       <path d="M0 196 C 80 180, 240 180, 320 196 V 220 H 0 Z" fill="var(--mint)" />
@@ -121,9 +123,9 @@ export function ChurchIllustration() {
   )
 }
 
-export function HallIllustration() {
+export function HallIllustration({ label }) {
   return (
-    <svg viewBox="0 0 320 220" role="img" aria-label="Ilustracja: sala weselna">
+    <svg viewBox="0 0 320 220" role="img" aria-label={label}>
       <rect width="320" height="220" fill="var(--lavender)" opacity="0.3" />
       {[40, 90, 230, 280].map((x, i) => (
         <circle key={x} cx={x} cy={30 + (i % 2) * 14} r="2" fill="var(--butter-deep)" />
@@ -200,12 +202,12 @@ function ClassicGroom() {
   )
 }
 
-export function ClassicCoupleIllustration() {
+export function ClassicCoupleIllustration({ label }) {
   const skin = '#f3dccb'
   const hair = '#7a5640'
   const hem = Array.from({ length: 15 }, (_, i) => 76 + i * 12)
   return (
-    <svg viewBox="0 0 320 256" role="img" aria-label="Ilustracja: Panna Młoda i Pan Młody">
+    <svg viewBox="0 0 320 256" role="img" aria-label={label}>
       <defs>
         <linearGradient id="bride-gold" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="var(--gold-deep)" />
@@ -356,13 +358,14 @@ const illustrations = {
 }
 
 export function Picture({ photo, kind, alt, className = '' }) {
+  const t = useTexts()
   if (photo) {
     return <img className={`picture ${className}`} src={photo} alt={alt} loading="lazy" />
   }
   const Illustration = illustrations[kind]
   return (
     <div className={`picture picture--placeholder ${className}`}>
-      <Illustration />
+      <Illustration label={t.illustrations[kind]} />
     </div>
   )
 }

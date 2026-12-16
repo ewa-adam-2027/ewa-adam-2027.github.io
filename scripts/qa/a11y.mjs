@@ -2,13 +2,15 @@
 //   1. axe (WCAG 2.1 A/AA + dobre praktyki) – widok zablokowany i pełne zaproszenie; błędy „serious”
 //      i „critical” przerywają test, pozostałe są tylko wypisywane,
 //   2. kontrast tekstu, którego axe nie umie ocenić (złoty gradient w tytułach i na przyciskach),
-//   3. struktura dla czytników ekranu: lang="pl", jeden h1, kolejność nagłówków, nazwy linków
+//   3. struktura dla czytników ekranu: lang zgodny z językiem strony, przełącznik PL | EN ma nazwę
+//      (grupa i przyciski, aria-pressed), jeden h1, kolejność nagłówków, nazwy linków
 //      (przyciski Map mówią, którego miejsca dotyczą), tytuły map, ozdoby ukryte (aria-hidden),
 //   4. duży tekst: czcionka 200% (jak większy rozmiar tekstu w przeglądarce) na wąskim telefonie
 //      i powiększenie 200% (jak skalowanie strony w Chrome na Androidzie) – nic nie wychodzi poza
 //      ekran, nie jest ucięte, tekst nie nachodzi na tekst ani obrazki, brak przewijania w bok,
 //   5. klawiatura (komputer): Tab dociera do każdego linku, fokus ma widoczną obwódkę (kontrast ≥ 3:1),
 //   6. „ogranicz ruch” (prefers-reduced-motion): żadnych trwających animacji, przewijanie bez animacji.
+// Wszystko w obu językach strony (telefon po polsku → PL, po angielsku → EN).
 // Mapy Google są podmieniane na pustą stronę (test nie zależy od sieci Google; czcionki ładują się normalnie).
 // Wypisywane są tylko nazwy reguł i klasy elementów – nigdy treść strony ani klucz. Szczegóły z axe
 // (z fragmentami HTML, czyli prawdziwymi danymi) i zrzuty ekranu trafiają do katalogu wyników
@@ -24,6 +26,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { chromium, devices, firefox, webkit } from 'playwright'
 import { preview } from 'vite'
 import { readKey } from './sensitive.mjs'
+import { LOCALES } from './profiles.mjs'
+import { texts } from '../../src/texts.js'
 
 const args = process.argv.slice(2)
 const outIndex = args.indexOf('--out')
@@ -73,8 +77,8 @@ const stubMaps = (context) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="pl"><title>Mapa</title><body></body></html>' }),
   )
 
-const open = async (browser, options, { withKey, reducedMotion } = {}) => {
-  const context = await browser.newContext({ ...options, ...(reducedMotion ? { reducedMotion: 'reduce' } : {}) })
+const open = async (browser, options, { withKey, reducedMotion, lang = 'pl' } = {}) => {
+  const context = await browser.newContext({ locale: LOCALES[lang], ...options, ...(reducedMotion ? { reducedMotion: 'reduce' } : {}) })
   await stubMaps(context)
   const page = await context.newPage()
   await page.goto(withKey ? `${base}#k=${key}` : base)
@@ -88,7 +92,7 @@ const runAxe = async (profile, view, page) => {
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
     .analyze()
-  writeFileSync(join(out, `${profile}-${view}-axe.json`), JSON.stringify(result.violations, null, 2))
+  writeFileSync(join(out, `${profile}-${view.replace('/', '-')}-axe.json`), JSON.stringify(result.violations, null, 2))
   const bad = result.violations.filter((v) => ['serious', 'critical'].includes(v.impact))
   const minor = result.violations.filter((v) => !['serious', 'critical'].includes(v.impact))
   const summary = (list) => list.map((v) => `${v.id} (${v.impact}, ${v.nodes.length}×)`).join(', ')
@@ -170,8 +174,12 @@ const structure = (page) =>
       return { names: name(a), includesVenue: !!venueName && name(a).includes(venueName) }
     })
     const linkNames = [...document.querySelectorAll('a[href]')].filter(visible).map(name)
+    const switches = [...document.querySelectorAll('.lang-switch')]
+    const buttons = switches.flatMap((g) => [...g.querySelectorAll('button')])
     return {
       lang: document.documentElement.lang,
+      switchGroups: switches.filter((g) => g.getAttribute('role') === 'group' && g.getAttribute('aria-label')).length,
+      switchButtons: buttons.map((b) => ({ name: b.textContent.replace(/\s+/g, ' ').trim(), pressed: b.getAttribute('aria-pressed'), lang: b.lang })),
       h1: headings.filter((l) => l === 1).length,
       skipped,
       unhiddenSvgs: svgs.length,
@@ -304,13 +312,22 @@ for (const { name, type, options, desktop, bigText: testBigText } of profiles) {
     continue
   }
   try {
-    for (const withKey of [false, true]) {
-      const view = withKey ? 'zaproszenie' : 'zablokowany'
-      const { context, page } = await open(browser, options, { withKey })
+    const views = ['pl', 'en'].flatMap((lang) => [false, true].map((withKey) => ({ lang, withKey })))
+    for (const { lang, withKey } of views) {
+      const view = `${lang}/${withKey ? 'zaproszenie' : 'zablokowany'}`
+      const { context, page } = await open(browser, options, { withKey, lang })
       if (!name.includes('zoom')) {
         await runAxe(name, view, page)
         const s = await structure(page)
-        check(name, `${view}: lang="pl"`, s.lang === 'pl')
+        check(name, `${view}: lang="${lang}"`, s.lang === lang)
+        const t = texts[lang]
+        check(
+          name,
+          `${view}: przełącznik PL | EN: grupa z nazwą, przyciski z nazwami i aria-pressed`,
+          s.switchGroups === 1 &&
+            s.switchButtons.length === 2 &&
+            s.switchButtons.every((b) => b.name === `${b.lang.toUpperCase()} – ${t.switchNames[b.lang]}` && b.pressed === String(b.lang === lang)),
+        )
         check(name, `${view}: dokładnie jeden h1, nagłówki bez przeskoków`, s.h1 === 1 && !s.skipped)
         check(name, `${view}: ozdobne SVG ukryte przed czytnikiem`, s.unhiddenSvgs === 0, `${s.unhiddenSvgs} bez aria-hidden/etykiety`)
         check(name, `${view}: etykiety ilustracji bez „miejsce na zdjęcie”`, s.placeholderLabels === 0)
@@ -328,14 +345,14 @@ for (const { name, type, options, desktop, bigText: testBigText } of profiles) {
         const lowList = [...new Set(low.map((g) => `${g.desc} ${g.worst.toFixed(2)} < ${g.need}`))]
         check(name, `${view}: kontrast tekstu (także na gradiencie i wzorze tła)`, low.length === 0, lowList.join(', '))
       }
-      await checkLayout(name, view, page, `${withKey ? 2 : 1}-${view}`)
+      await checkLayout(name, view, page, `${lang}-${withKey ? 2 : 1}-${view.split('/')[1]}`)
       if (testBigText) {
         await bigText(page)
-        await checkLayout(name, `${view} + tekst 200%`, page, `${withKey ? 4 : 3}-${view}-tekst200`)
+        await checkLayout(name, `${view} + tekst 200%`, page, `${lang}-${withKey ? 4 : 3}-${view.split('/')[1]}-tekst200`)
       }
       if (desktop) {
         await page.close()
-        const fresh = await context.newPage()
+        const fresh = await context.newPage() // ten sam kontekst – ten sam język telefonu
         await fresh.goto(withKey ? `${base}#k=${key}` : base)
         await fresh.locator(withKey ? '#potwierdzenie' : '.hero__text').waitFor({ timeout: 15000 })
         // mapy ładują się leniwie – wczytujemy je przed testem, żeby ładowanie nie zabrało fokusu w trakcie
@@ -347,7 +364,7 @@ for (const { name, type, options, desktop, bigText: testBigText } of profiles) {
       await context.close()
     }
     if (desktop) {
-      const { context, page } = await open(browser, options, { withKey: true, reducedMotion: true })
+      const { context, page } = await open(browser, options, { withKey: true, reducedMotion: true, lang: 'en' })
       const m = await motion(page)
       check(name, 'ogranicz ruch: brak trwających animacji', m.running === 0, `${m.running} animacji`)
       check(name, 'ogranicz ruch: przewijanie bez animacji', !m.smoothScroll)

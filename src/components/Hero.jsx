@@ -1,45 +1,49 @@
 import { useInvitation } from '../invitation.js'
 import { Bouquet, FloatingFlowers } from './Ornaments.jsx'
 import { Picture } from './Illustrations.jsx'
+import LanguageSwitch from './LanguageSwitch.jsx'
 import { useTheme } from '../theme.js'
+import { useLanguage, useTexts } from '../i18n.js'
+import { formatDate } from '../texts.js'
 
 // Przy bardzo dużym tekście data może się zawinąć – tylko po kropce (dd.mm. / rrrr), nie w środku liczby.
+// Data po angielsku („10 July 2027”) zawija się po spacjach.
 const breakableDate = (date) =>
   date.split('.').flatMap((part, i) => (i ? ['.', <wbr key={i} />, part] : [part]))
 
 export default function Hero() {
   const { couple, wedding } = useInvitation()
+  const { lang } = useLanguage()
+  const t = useTexts()
   // Motyw klasyczny ma własną ilustrację Pary Młodej (biel i złoto).
   const classic = useTheme() === 'classic'
   return (
     <header className="hero">
+      <LanguageSwitch />
       <FloatingFlowers />
       <div className="hero__card">
         <Bouquet />
-        <p className="hero__lead">Z radością zapraszamy na</p>
-        <h1 className="hero__title">Ślub i Wesele</h1>
+        <p className="hero__lead">{t.heroLead}</p>
+        <h1 className="hero__title">{t.title}</h1>
         <p className="hero__names">
           <span>{couple.bride}</span>
-          {/* czytnik ekranu czyta „i” zamiast nazwy znaku „&” */}
+          {/* czytnik ekranu czyta „i” / „and” zamiast nazwy znaku „&” */}
           <span className="hero__amp" aria-hidden="true">
             &amp;
           </span>
-          <span className="sr-only"> i </span>
+          <span className="sr-only"> {t.and} </span>
           <span>{couple.groom}</span>
         </p>
         <Picture
           photo={couple.photo}
           kind={classic ? 'classicCouple' : 'couple'}
-          alt="Para Młoda"
+          alt={t.coupleAlt}
           className="hero__picture"
         />
-        <p className="hero__date">{breakableDate(wedding.date)}</p>
-        <p className="hero__text">
-          Będzie nam niezmiernie miło, jeśli zechcecie być z nami w tym wyjątkowym dniu –
-          podczas ceremonii zaślubin, a następnie na przyjęciu weselnym.
-        </p>
+        <p className="hero__date">{breakableDate(formatDate(wedding.date, lang))}</p>
+        <p className="hero__text">{t.heroText}</p>
         <a className="btn btn--ghost" href="#miejsca">
-          Gdzie i kiedy?
+          {t.heroButton}
         </a>
       </div>
     </header>
