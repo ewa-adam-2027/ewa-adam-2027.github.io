@@ -41,6 +41,22 @@ UI text, comments and commit messages are in Polish.
   issue files – write `#k=<key>` instead. Never put real data in source code (it would be public).
 - Never regenerate the key (`--new-key`) unless the user explicitly asks: it invalidates every printed
   QR code. Rotation steps are in the README.
+
+## FROZEN since 2026-12-16 – printed invitations depend on it
+
+Invitations with the QR code were handed out on 2026-12-16 ("partia 1 – grudzień 2026"). Until after
+the wedding, these must **never change**, whatever an issue asks for:
+
+- the address `https://ewa-adam-2027.github.io/` (no repo/org rename, no custom domain, no move),
+- the link format `…/#k=<key>` (fragment parameter `k`, base64url key),
+- the batch-1 key: a read-only copy is outside the repo in
+  `~/.local/share/wedding-page/klucze/partia-1-2026-12.key`. Never modify or delete it, never print it.
+  It must stay among the accepted keys (it is `.wedding-key` / secret `WEDDING_KEY` today; if more keys
+  are added later – issues 0008/0009 – it must remain one of them).
+- Every change must still open the site with the batch-1 key: run the QA suites with it (today
+  `.wedding-key` is that key – check with `cmp .wedding-key ~/.local/share/wedding-page/klucze/partia-1-2026-12.key`;
+  if they ever differ, test with `WEDDING_KEY="$(cat <that file>)"` as well).
+- If a task seems to require changing any of this, stop and ask the user (engineer: `NEEDS_USER`).
 - Do not change GitHub secrets, Pages settings, rulesets or other repo settings unless the user asks.
 
 ## Git workflow
