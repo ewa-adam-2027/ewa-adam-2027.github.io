@@ -27,8 +27,8 @@ W repozytorium **nie ma** prawdziwych danych. Imiona, data, adresy, autokar, e-m
 - lokalnie w `config.json` (nie trafia do gita; wzór z placeholderami: [`config.example.json`](config.example.json)),
 - na GitHubie w sekrecie `WEDDING_CONFIG`.
 
-Przy budowaniu [`scripts/encrypt-config.mjs`](scripts/encrypt-config.mjs) szyfruje je (AES-256-GCM)
-kluczem z `.wedding-key` / sekretu `WEDDING_KEY` do `zaproszenie.enc`. Publikowany jest tylko szyfrogram.
+Przy budowaniu [`scripts/encrypt-config.mjs`](scripts/encrypt-config.mjs) szyfruje je (AES-GCM,
+uwierzytelnione) kluczem z `.wedding-key` / sekretu `WEDDING_KEY` do `zaproszenie.enc`. Publikowany jest tylko szyfrogram.
 Klucz jest w adresie z kodu QR po znaku `#` (`https://…/#k=<klucz>`) – tej części adresu przeglądarka
 nie wysyła do serwera. Bez klucza strona pokazuje tylko prośbę o zeskanowanie kodu QR.
 Po pierwszym otwarciu klucz zostaje zapamiętany w przeglądarce gościa i znika z paska adresu.
@@ -48,9 +48,21 @@ gh secret set WEDDING_CONFIG < config.json
 gh workflow run deploy.yml --ref develop
 ```
 
-**Klucz:** przechowuj `.wedding-key` w bezpiecznym miejscu (np. menedżer haseł). Zmiana klucza
-(`npm run encrypt -- --new-key --force` + `gh secret set WEDDING_KEY < .wedding-key`) unieważnia
-wszystkie wydrukowane kody QR.
+**Klucz:** przechowuj `.wedding-key` w bezpiecznym miejscu (np. menedżer haseł). To losowe 16 bajtów
+(128 bitów, AES-128-GCM; 22 znaki w adresie) – krótki link daje mniej gęsty kod QR. Strona przyjmuje też
+dawny, dłuższy klucz 32-bajtowy (AES-256-GCM, 43 znaki; `--new-key --long`), ale jego kod QR jest gęstszy.
+
+Zmiana klucza unieważnia wszystkie wydrukowane kody QR i zapamiętany klucz w przeglądarkach gości
+(strona poprosi wtedy o ponowne zeskanowanie). Kolejność:
+
+```bash
+npm run encrypt -- --new-key --force         # nowy klucz w .wedding-key
+gh secret set WEDDING_KEY < .wedding-key     # klucz dla GitHub Actions
+gh workflow run deploy.yml --ref develop     # wdrożenie strony zaszyfrowanej nowym kluczem
+npm run qr -- https://ewa-adam-2027.github.io/   # nowy kod QR do druku
+```
+
+Po wdrożeniu sprawdź, że nowy kod QR otwiera zaproszenie, a stary link już nie.
 
 Zdjęcia: pliki w `public/photos/` **nie są szyfrowane** – każdy może je pobrać, a w publicznym
 repozytorium są widoczne. Ścieżkę ustawia się w danych, np. `"photo": "./photos/para.jpg"`.
@@ -114,6 +126,25 @@ na telefonie.
 npm run qr -- https://ewa-adam-2027.github.io/
 ```
 
-Skrypt sam dopisuje klucz (`#k=…`) z `.wedding-key`.
+Skrypt sam dopisuje klucz (`#k=…`) z `.wedding-key` (adresu z kluczem nie wypisuje).
 
-Powstaną `qr-zaproszenie.png` (1200 px) i `qr-zaproszenie.svg` (wektor do druku).
+Powstaną `qr-zaproszenie.svg` (wektor do druku, od razu w rozmiarze 3 cm z marginesem) i
+`qr-zaproszenie.png` (30 px na moduł, ok. 1230 px). Opcje: `--cm 2,5` – inny rozmiar wydruku,
+`--out <katalog>` – inny katalog. Skrypt wypisuje wielkość siatki i zalecany najmniejszy rozmiar wydruku.
+
+Kod jest przygotowany do małego wydruku (ok. 3 cm):
+
+- z 16-bajtowym kluczem link ma 57 znaków → wersja 4, **33×33 moduły** (z kluczem 32-bajtowym 37×37);
+- **korekcja błędów M** (odtwarza ok. 15% uszkodzonego kodu). Q (25%) albo H (30%) wymagałyby wersji
+  5–6 (37×37–41×41), czyli mniejszych modułów przy tym samym rozmiarze; przy słabym druku (rozlany tusz,
+  drukarka o niskiej rozdzielczości, faktura papieru) większe moduły pomagają bardziej niż zapas korekcji,
+  a drobne plamki i tak mieszczą się w 15%;
+- **cicha strefa 4 moduły** (biały margines wg normy QR) – nie przycinaj go i nie kładź kodu na wzorze;
+- **czarny na białym** (najwyższy kontrast; dawny fioletowoszary `#5b4a5e` był jaśniejszy). Złoty lub
+  jasny kolor kodu pogarsza odczyt – zostaw czarny albo bardzo ciemny;
+- przy 3 cm z marginesem moduł ma ok. 0,73 mm; nie drukuj mniejszego niż ok. **2,9 cm** (moduł ≥ 0,7 mm).
+
+Test: `npm run qa:qr` – generuje kody dla tymczasowych kluczy (16 i 32 bajty), sprawdza gęstość, margines
+i kolory, a potem odczytuje dekoderem (jsQR) obraz PNG i SVG w rozmiarze 3 cm przy 300, 200 i 150 dpi,
+z rozmyciem i szumem – zawsze musi wyjść dokładnie ten sam adres. `npm run qa:qr -- --real` sprawdza też
+kod dla prawdziwego klucza (bez wypisywania go). Przed drukiem zeskanuj wydruk próbny kilkoma telefonami.

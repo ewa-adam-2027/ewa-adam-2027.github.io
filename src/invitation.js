@@ -2,6 +2,8 @@ import { createContext, useContext } from 'react'
 
 // Dane zaproszenia są publikowane tylko w postaci zaszyfrowanej (public/zaproszenie.enc,
 // patrz scripts/encrypt-config.mjs). Klucz przychodzi w adresie z kodu QR: https://…/#k=<klucz>.
+// Klucz ma 16 bajtów (AES-128-GCM) albo – w starszym formacie – 32 bajty (AES-256-GCM); WebCrypto
+// sam dobiera wariant po długości, więc działają oba.
 // Część adresu po „#” nie jest wysyłana do serwera. Po udanym odszyfrowaniu klucz zostaje
 // zapamiętany w przeglądarce gościa i usunięty z paska adresu.
 //
