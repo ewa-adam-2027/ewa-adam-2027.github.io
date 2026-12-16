@@ -5,9 +5,13 @@ import Venues from './components/Venues.jsx'
 import Bus from './components/Bus.jsx'
 import Rsvp from './components/Rsvp.jsx'
 import { Bouquet, Divider } from './components/Ornaments.jsx'
+import { useLanguage, useTexts } from './i18n.js'
+import { formatDate } from './texts.js'
 
 export default function App() {
   const { couple, wedding } = useInvitation()
+  const { lang } = useLanguage()
+  const t = useTexts()
   useScrollMemory()
   return (
     <>
@@ -27,10 +31,10 @@ export default function App() {
           <span className="footer__amp" aria-hidden="true">
             &amp;
           </span>
-          <span className="sr-only">i</span> {couple.groom}
+          <span className="sr-only">{t.and}</span> {couple.groom}
         </p>
-        <p className="footer__date">{wedding.date}</p>
-        <p className="footer__thanks">Do zobaczenia!</p>
+        <p className="footer__date">{formatDate(wedding.date, lang)}</p>
+        <p className="footer__thanks">{t.footerThanks}</p>
       </footer>
     </>
   )

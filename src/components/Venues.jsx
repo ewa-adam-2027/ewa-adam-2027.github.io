@@ -3,8 +3,11 @@ import { useInvitation } from '../invitation.js'
 import { directionsUrl, isMobileDevice, mapEmbedUrl } from '../maps.js'
 import { Picture } from './Illustrations.jsx'
 import { Emblem } from './Ornaments.jsx'
+import { useLanguage, useTexts } from '../i18n.js'
 
 function VenueCard({ venue, mobile }) {
+  const { lang } = useLanguage()
+  const t = useTexts()
   const query = `${venue.name}, ${venue.address}`
   return (
     <article className="venue" id={venue.id}>
@@ -21,15 +24,15 @@ function VenueCard({ venue, mobile }) {
       </div>
       <div className="venue__map">
         <iframe
-          title={`Mapa – ${venue.name}`}
-          src={mapEmbedUrl(venue.coords ?? query)}
+          title={`${t.mapTitle} – ${venue.name}`}
+          src={mapEmbedUrl(venue.coords ?? query, lang)}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen
         />
       </div>
       <a className="btn" href={directionsUrl(query, mobile)} target="_blank" rel="noopener noreferrer">
-        {mobile ? 'Prowadź z mojej lokalizacji' : 'Wyznacz trasę w Google Maps'}
+        {mobile ? t.directionsMobile : t.directionsDesktop}
         {/* czytnik ekranu: dokąd prowadzi przycisk (oba przyciski wyglądają tak samo) */}
         <span className="sr-only"> – {venue.name}</span>
       </a>
@@ -39,14 +42,15 @@ function VenueCard({ venue, mobile }) {
 
 export default function Venues() {
   const { venues } = useInvitation()
+  const t = useTexts()
   // Na telefonie link uruchamia nawigację z bieżącej lokalizacji. Wykrywamy od razu przy pierwszym
   // renderze (strona działa tylko w przeglądarce), żeby nigdy nie pokazać linku dla komputera.
   const [mobile] = useState(isMobileDevice)
 
   return (
     <section className="section" id="miejsca">
-      <h2 className="section__title">Gdzie i kiedy</h2>
-      <p className="section__subtitle">Najpierw Kościół, potem wspólne świętowanie</p>
+      <h2 className="section__title">{t.venuesTitle}</h2>
+      <p className="section__subtitle">{t.venuesSubtitle}</p>
       <div className="venues">
         {venues.map((venue) => (
           <VenueCard key={venue.id} venue={venue} mobile={mobile} />

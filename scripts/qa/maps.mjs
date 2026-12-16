@@ -10,18 +10,20 @@
 //      odblokowane w tym samym miejscu,
 //   5. powrót do karty, którą telefon w tle wyrzucił z pamięci (przeładowanie): jak wyżej.
 // Profile przeglądarek (w tym Samsung Internet, Firefox na Androida, stary mały telefon): profiles.mjs.
+// Wszystko w obu językach strony (telefon po polsku i po angielsku; napisy z src/texts.js).
 // Strony Google są podmieniane atrapą – test nie zależy od dostępności serwerów Google.
 // Prawdziwe nazwy i adresy są czytane z config.json tylko do porównań i nigdy nie są wypisywane.
 //
 // Użycie: node scripts/qa/maps.mjs [--no-build] [--out <katalog>]
 // Kod wyjścia 0 = wszystko OK. Klucz nigdy nie jest wypisywany.
 import { execSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { preview } from 'vite'
-import { newContext, profiles } from './profiles.mjs'
-import { readKey } from './sensitive.mjs'
+import { LOCALES, newContext, profiles } from './profiles.mjs'
+import { readConfig, readKey } from './sensitive.mjs'
+import { texts } from '../../src/texts.js'
 
 const args = process.argv.slice(2)
 const outIndex = args.indexOf('--out')
@@ -32,7 +34,8 @@ if (!args.includes('--no-build')) execSync('npm run -s build', { stdio: 'inherit
 
 const key = readKey()
 // Oczekiwany cel trasy dla każdego miejsca (id → "nazwa, adres") – tylko w pamięci, bez wypisywania.
-const venues = JSON.parse(readFileSync('config.json', 'utf8')).venues
+// Nazwy i adresy są w jednym języku (patrz README „Wersja angielska”).
+const venues = readConfig().venues
 const expected = new Map(venues.map((v) => [v.id, `${v.name}, ${v.address}`]))
 // Nazwa miejsca (id → nazwa) – część nazwy przycisku dla czytnika ekranu.
 const venueNames = new Map(venues.map((v) => [v.id, v.name]))
@@ -92,8 +95,6 @@ const stubGoogle = (context) =>
     route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: MAPS_STUB }),
   )
 
-const MOBILE_LABEL = 'Prowadź z mojej lokalizacji'
-const DESKTOP_LABEL = 'Wyznacz trasę w Google Maps'
 
 // Sprawdza adres trasy; zwraca listę problemów (bez wartości z config.json).
 const urlProblems = (href, venueId, mobile) => {
@@ -115,6 +116,9 @@ const urlProblems = (href, venueId, mobile) => {
   if (!mobile && p.has('dir_action')) problems.push('dir_action na komputerze')
   return problems
 }
+
+// Każdy warunek pamięci w obu językach strony.
+const runs = ['pl', 'en'].flatMap((lang) => Object.entries(storageModes).map(([mode, init]) => ({ lang, mode, init })))
 
 const results = []
 // Komunikaty błędów Playwrighta mogą zawierać adres z kluczem – zawsze go zamazujemy.
@@ -152,9 +156,11 @@ for (const profile of profiles) {
     results.push({ label: `[${name}] start`, ok: null })
     continue
   }
-  for (const [mode, init] of Object.entries(storageModes)) {
-    const label = (s) => `[${name}/${mode}] ${s}`
-    const context = await newContext(browser, profile)
+  for (const { lang, mode, init } of runs) {
+    const label = (s) => `[${name}/${lang}/${mode}] ${s}`
+    const MOBILE_LABEL = texts[lang].directionsMobile
+    const DESKTOP_LABEL = texts[lang].directionsDesktop
+    const context = await newContext(browser, profile, { locale: LOCALES[lang] })
     try {
       if (init) await context.addInitScript(init)
       await context.addInitScript(recordFirstButtons)
@@ -163,6 +169,7 @@ for (const profile of profiles) {
       await page.goto(`${base}#k=${key}`)
       const opened = await invitationState(page)
       check(label('z kluczem: odblokowane'), opened.unlocked)
+      check(label(`z kluczem: strona po ${lang === 'pl' ? 'polsku' : 'angielsku'}`), (await page.evaluate(() => document.documentElement.lang)) === lang)
       if (!opened.unlocked) continue
 
       // 1–2. Linki i napisy
@@ -198,7 +205,7 @@ for (const profile of profiles) {
         check(label(`${id}: kliknięcie otwiera trasę w nowej karcie`), problems.length === 0, problems.join(', '))
         check(label(`${id}: nowa karta to Mapy, nie pusta`), (await popup.locator('#atrapa-map').count()) === 1)
         check(label(`${id}: Mapy bez dostępu do zaproszenia (opener)`), await popup.evaluate(() => window.opener === null))
-        if (id === ids[0]) await popup.screenshot({ path: join(out, `${name}-${mode}-mapy.png`) })
+        if (id === ids[0]) await popup.screenshot({ path: join(out, `${name}-${lang}-${mode}-mapy.png`) })
         await popup.close()
         await page.bringToFront()
         const after = await invitationState(page)
@@ -206,7 +213,7 @@ for (const profile of profiles) {
         check(label(`${id}: powrót do karty – ten sam adres, bez klucza`), after.url === before.url && !after.url.includes(key))
         check(label(`${id}: powrót do karty – to samo miejsce na stronie`), sameView(before, after) && (await venueInView(page, id)), `${before.scrollY} → ${after.scrollY}`)
       }
-      await page.screenshot({ path: join(out, `${name}-${mode}-po-powrocie.png`) })
+      await page.screenshot({ path: join(out, `${name}-${lang}-${mode}-po-powrocie.png`) })
 
       // 4. Mapy w tej samej karcie (np. przeglądarka w aplikacji ignoruje nową kartę) i „wstecz”
       const id = ids.at(-1)
@@ -240,7 +247,7 @@ for (const profile of profiles) {
       after = await invitationState(page)
       check(label('karta wczytana ponownie po powrocie: zaproszenie odblokowane'), after.unlocked)
       check(label('karta wczytana ponownie po powrocie: to samo miejsce na stronie'), sameView(before, after) && (await venueInView(page, ids[0])), `${before.scrollY} → ${after.scrollY}`)
-      await page.screenshot({ path: join(out, `${name}-${mode}-po-ponownym-wczytaniu.png`) })
+      await page.screenshot({ path: join(out, `${name}-${lang}-${mode}-po-ponownym-wczytaniu.png`) })
     } catch (e) {
       check(label('przebieg testu'), false, e.message.split('\n')[0])
     } finally {

@@ -218,6 +218,25 @@
   box-shadow: none;
 }
 
+/* przełącznik języka: biel i złoto, wybrany język na złotym tle jak przyciski */
+[data-theme='classic'] .lang-switch {
+  border-color: var(--gold-light);
+}
+
+[data-theme='classic'] .lang-switch__btn {
+  color: var(--gold-deep);
+}
+
+/* jednolity ciemny złoty (biały tekst ok. 6:1) – kontrast mierzalny dla axe i testów */
+[data-theme='classic'] .lang-switch__btn[aria-pressed='true'] {
+  background: #7a5c25;
+  color: #fff;
+}
+
+[data-theme='classic'] .lang-switch__sep {
+  color: var(--gold);
+}
+
 [data-theme='classic'] :focus-visible {
   outline-color: var(--gold-deep);
 }

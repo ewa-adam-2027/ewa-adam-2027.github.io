@@ -21,25 +21,125 @@
   <body>
     <div id="root"></div>
     <noscript>
-      <p class="hero__text" style="padding: 48px 16px; text-align: center">
+      <p class="hero__text" style="padding: 48px 16px 0; text-align: center">
         Aby zobaczyć zaproszenie, włącz JavaScript w przeglądarce albo otwórz link w przeglądarce Chrome lub Firefox.
+      </p>
+      <p class="hero__text" lang="en" style="padding: 0 16px 48px; text-align: center">
+        To see the invitation, please turn on JavaScript in your browser or open the link in Chrome or Firefox.
       </p>
     </noscript>
     <script>
-      // Komunikat dla przeglądarek, które nie uruchomią zaproszenia (zamiast pustej strony).
+      // Język strony i komunikat dla przeglądarek, które nie uruchomią zaproszenia (zamiast pustej strony),
+      // po polsku albo po angielsku, z przełącznikiem PL | EN.
       // Celowo stara składnia (ES5), żeby ten skrypt działał wszędzie. Bez żadnych danych zaproszenia;
       // klucz zostaje w adresie, więc skopiowany link otworzy się w innej przeglądarce.
       // Minimalne wersje: README → „Wspierane przeglądarki” (vite.config.js → build.target).
       ;(function () {
         var root = document.getElementById('root')
-        var show = function () {
-          if (!root || root.firstElementChild) return // aplikacja już coś wyświetliła
+        // Język jak w src/i18n.js: wybór z przełącznika (stan historii, sessionStorage, localStorage),
+        // inaczej główny język telefonu – polski → PL, każdy inny → EN. Ustawiamy go od razu, zanim
+        // wczyta się aplikacja (czytniki ekranu, tytuł karty).
+        var texts = {
+          pl: {
+            title: 'Zaproszenie na ślub',
+            description: 'Zaproszenie na ślub i wesele – szczegóły, dojazd i potwierdzenie obecności.',
+            lead: 'Zaproszenie',
+            heading: 'Ślub i Wesele',
+            // ten sam tekst jest w src/texts.js (locked.unsupported)
+            message:
+              'Ta przeglądarka nie potrafi otworzyć zaproszenia – prawdopodobnie jest zbyt stara. ' +
+              'Zaktualizuj ją (np. w Sklepie Google Play) albo skopiuj ten link i otwórz go w aktualnej przeglądarce Chrome lub Firefox.'
+          },
+          en: {
+            title: 'Wedding invitation',
+            description: 'Wedding invitation – details, directions and RSVP.',
+            lead: 'Invitation',
+            heading: 'Wedding &amp; Reception',
+            message:
+              'This browser cannot open the invitation – it is probably too old. ' +
+              'Please update it (e.g. in the Google Play Store) or copy this link and open it in an up-to-date Chrome or Firefox browser.'
+          }
+        }
+        var names = { pl: 'polski', en: 'English' }
+        var valid = function (lang) {
+          return lang === 'pl' || lang === 'en' ? lang : null
+        }
+        var saved = function () {
+          try {
+            var fromHistory = valid(history.state && history.state.zaproszenieJezyk)
+            if (fromHistory) return fromHistory
+          } catch (e) {}
+          var stores = ['sessionStorage', 'localStorage']
+          for (var i = 0; i < stores.length; i++) {
+            try {
+              var lang = valid(window[stores[i]].getItem('zaproszenie-jezyk'))
+              if (lang) return lang
+            } catch (e) {}
+          }
+          return null
+        }
+        var fromPhone = function () {
+          var first = (navigator.languages && navigator.languages[0]) || navigator.language || ''
+          return /^pl\b/i.test(first) ? 'pl' : 'en'
+        }
+        var save = function (lang) {
+          try {
+            var state = history.state && typeof history.state === 'object' ? history.state : {}
+            var copy = {}
+            for (var k in state) copy[k] = state[k]
+            copy.zaproszenieJezyk = lang
+            history.replaceState(copy, '', location.href)
+          } catch (e) {}
+          var stores = ['sessionStorage', 'localStorage']
+          for (var i = 0; i < stores.length; i++) {
+            try {
+              window[stores[i]].setItem('zaproszenie-jezyk', lang)
+            } catch (e) {}
+          }
+        }
+        var current = 'pl'
+        try {
+          current = saved() || fromPhone()
+        } catch (e) {}
+        var applyLanguage = function (lang) {
+          document.documentElement.lang = lang
+          document.title = texts[lang].title
+          var meta = document.querySelector('meta[name="description"]')
+          if (meta) meta.setAttribute('content', texts[lang].description)
+        }
+        applyLanguage(current)
+
+        var render = function () {
+          var t = texts[current]
+          var buttons = ''
+          for (var lang in names) {
+            buttons +=
+              (buttons ? '<span class="lang-switch__sep" aria-hidden="true">|</span>' : '') +
+              '<button type="button" class="lang-switch__btn" lang="' + lang + '" data-lang="' + lang + '" aria-pressed="' +
+              (lang === current) + '">' + lang.toUpperCase() + '<span class="sr-only"> – ' + names[lang] + '</span></button>'
+          }
           root.innerHTML =
-            '<header class="hero hero--locked"><div class="hero__card">' +
-            '<p class="hero__lead">Zaproszenie</p><h1 class="hero__title">Ślub i Wesele</h1>' +
-            '<p class="hero__text">Ta przeglądarka nie potrafi otworzyć zaproszenia – prawdopodobnie jest zbyt stara. ' +
-            'Zaktualizuj ją (np. w Sklepie Google Play) albo skopiuj ten link i otwórz go w aktualnej przeglądarce Chrome lub Firefox.</p>' +
-            '</div></header>'
+            '<main class="hero hero--locked">' +
+            '<div class="lang-switch" role="group" aria-label="Język / Language">' + buttons + '</div>' +
+            '<div class="hero__card">' +
+            '<p class="hero__lead">' + t.lead + '</p><h1 class="hero__title">' + t.heading + '</h1>' +
+            '<p class="hero__text">' + t.message + '</p>' +
+            '</div></main>'
+          var list = root.getElementsByTagName('button')
+          for (var i = 0; i < list.length; i++) {
+            list[i].onclick = function () {
+              current = this.getAttribute('data-lang')
+              save(current)
+              applyLanguage(current)
+              render()
+              var again = root.querySelector('[data-lang="' + current + '"]')
+              if (again) again.focus()
+            }
+          }
+        }
+        var show = function () {
+          if (!root || root.firstElementChild) return // aplikacja (albo ten komunikat) już coś wyświetliła
+          render()
         }
         var supported = false
         try {

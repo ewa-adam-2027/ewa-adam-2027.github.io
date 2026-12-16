@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useMemo } from 'react'
+import { localize, useLanguage } from './i18n.js'
 
 // Dane zaproszenia są publikowane tylko w postaci zaszyfrowanej (public/zaproszenie.enc,
 // patrz scripts/encrypt-config.mjs). Klucz przychodzi w adresie z kodu QR: https://…/#k=<klucz>.
@@ -158,4 +159,9 @@ export async function loadInvitation() {
 
 export const InvitationContext = createContext(null)
 
-export const useInvitation = () => useContext(InvitationContext)
+// Dane zaproszenia w bieżącym języku (teksty { "pl": "…", "en": "…" } → jeden wariant, patrz i18n.js).
+export const useInvitation = () => {
+  const invitation = useContext(InvitationContext)
+  const { lang } = useLanguage()
+  return useMemo(() => localize(invitation, lang), [invitation, lang])
+}

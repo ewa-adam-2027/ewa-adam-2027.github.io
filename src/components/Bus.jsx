@@ -1,9 +1,11 @@
 import { useInvitation } from '../invitation.js'
 import { Emblem } from './Ornaments.jsx'
+import { useTexts } from '../i18n.js'
 
 function BusIllustration() {
+  const t = useTexts()
   return (
-    <svg className="bus__art" viewBox="0 0 320 130" role="img" aria-label="Ilustracja: autokar">
+    <svg className="bus__art" viewBox="0 0 320 130" role="img" aria-label={t.illustrations.bus}>
       <path d="M0 116 H320" stroke="var(--sage)" strokeWidth="2" strokeDasharray="10 8" />
       <rect x="30" y="24" width="250" height="78" rx="18" fill="var(--sky)" />
       <rect x="30" y="72" width="250" height="14" fill="var(--rose)" opacity="0.8" />
@@ -55,10 +57,11 @@ function Route({ title, stops, note }) {
 
 export default function Bus() {
   const { bus } = useInvitation()
+  const t = useTexts()
   return (
     <section className="section" id="autokar">
-      <h2 className="section__title">Autokar dla Gości</h2>
-      <p className="section__subtitle">Zadbaliśmy o wygodny dojazd i bezpieczny powrót</p>
+      <h2 className="section__title">{t.busTitle}</h2>
+      <p className="section__subtitle">{t.busSubtitle}</p>
       <div className="bus">
         <BusIllustration />
         {/* Tekst z danych zaproszenia; fragmenty { "strong": "…" } są pogrubione. */}
@@ -66,14 +69,15 @@ export default function Bus() {
           {bus.lead.map((part, i) => (typeof part === 'string' ? part : <strong key={i}>{part.strong}</strong>))}
         </p>
         <div className="routes">
-          <Route title="Przyjazd" stops={bus.outbound} />
-          <Route title="Powrót" stops={bus.return} note={bus.returnNote} />
+          <Route title={t.busOutbound} stops={bus.outbound} />
+          <Route title={t.busReturn} stops={bus.return} note={bus.returnNote} />
         </div>
         <div className="bus__ask">
           <Emblem size={40} petals={6} outer="var(--sky)" inner="var(--butter)" center="var(--rose)" />
           <p>
-            Prosimy, dajcie nam znać przy potwierdzeniu obecności, <strong>czy chcecie skorzystać z autokaru</strong> i
-            ile osób z Wami pojedzie – dzięki temu zarezerwujemy odpowiednią liczbę miejsc.
+            {t.busAsk[0]}
+            <strong>{t.busAsk[1]}</strong>
+            {t.busAsk[2]}
           </p>
         </div>
       </div>

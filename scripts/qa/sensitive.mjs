@@ -17,19 +17,24 @@ const fragments = (text) =>
 
 // Pola z nazwami własnymi i danymi kontaktowymi – dzielone na fragmenty (każda nazwa osobno).
 // Pozostałe teksty (opisy, notatki) sprawdzane są tylko w całości, bo zawierają zwykłe słowa.
+// Teksty mogą mieć wersje { "pl": "…", "en": "…" } – strings() zbiera oba warianty, więc angielskie
+// tłumaczenia z config.json też są traktowane jako prywatne.
 const identifying = (c) => [
   ...strings(c.couple),
   ...strings(c.wedding),
-  ...(c.venues ?? []).flatMap((v) => [v.name, v.address, v.coords]),
-  ...(c.bus?.outbound ?? []).concat(c.bus?.return ?? []).map((s) => s.place),
+  ...(c.venues ?? []).flatMap((v) => strings([v.name, v.address, v.coords])),
+  ...strings((c.bus?.outbound ?? []).concat(c.bus?.return ?? []).map((s) => s.place)),
   ...strings(c.contacts),
-].filter((s) => typeof s === 'string')
+]
 
-const ALLOWED = new Set(['Panna Młoda', 'Pan Młody', 'Kościół', 'Kościoła', 'Ślub', 'Wesele', 'Dwór', 'przystanek', 'wyjazd', 'powrót'])
+const ALLOWED = new Set(['Panna Młoda', 'Pan Młody', 'Kościół', 'Kościoła', 'Ślub', 'Wesele', 'Dwór', 'przystanek', 'wyjazd', 'powrót', 'stop'])
 
+// Dane: zmienna WEDDING_CONFIG (jak przy budowaniu, np. config.json z wersją angielską do sprawdzenia)
+// albo config.json.
 export function sensitiveStrings() {
-  if (!existsSync('config.json')) throw new Error('Brak config.json – testy QA potrzebują prawdziwych danych.')
-  const config = JSON.parse(readFileSync('config.json', 'utf8'))
+  if (!process.env.WEDDING_CONFIG && !existsSync('config.json'))
+    throw new Error('Brak config.json – testy QA potrzebują prawdziwych danych.')
+  const config = JSON.parse(process.env.WEDDING_CONFIG || readFileSync('config.json', 'utf8'))
   const example = JSON.parse(readFileSync('config.example.json', 'utf8'))
   const exampleStrings = new Set([...strings(example), ...strings(example).flatMap(fragments)])
   const found = new Set()
@@ -41,6 +46,9 @@ export function sensitiveStrings() {
   for (const text of strings(config)) add(text)
   return [...found].sort((a, b) => b.length - a.length)
 }
+
+// Dane zaproszenia do porównań w testach (WEDDING_CONFIG albo config.json) – nigdy nie wypisywane.
+export const readConfig = () => JSON.parse(process.env.WEDDING_CONFIG || readFileSync('config.json', 'utf8'))
 
 export const readKey = () => {
   const key = (process.env.WEDDING_KEY || (existsSync('.wedding-key') ? readFileSync('.wedding-key', 'utf8') : '')).trim()

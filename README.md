@@ -3,6 +3,7 @@
 Cyfrowe zaproszenie na ślub i wesele – strona, do której prowadzi kod QR z papierowego zaproszenia.
 
 Sekcje: zaproszenie → miejsca (mapy Google + wyznaczanie trasy) → potwierdzenie obecności.
+Po polsku i po angielsku (przełącznik PL | EN, język na start z telefonu) – patrz „Wersja angielska”.
 
 ## Uruchomienie
 
@@ -64,6 +65,33 @@ npm run qr -- https://ewa-adam-2027.github.io/   # nowy kod QR do druku
 
 Po wdrożeniu sprawdź, że nowy kod QR otwiera zaproszenie, a stary link już nie.
 
+### Wersja angielska
+
+Strona jest po polsku i po angielsku. Język na start: wybór gościa z przełącznika **PL | EN** (w prawym
+górnym rogu każdego widoku; zapamiętany jak klucz – po odświeżeniu, po linkach `#…`, także przy
+zablokowanej pamięci przeglądarki), a bez niego język telefonu: polski (`pl`, `pl-PL`…) → PL, każdy inny → EN.
+Komunikaty przed odszyfrowaniem (prośba o kod QR, zły link, zbyt stara przeglądarka w `index.html`)
+też są w obu językach. Adres i link z kodu QR (`#k=<klucz>`) się nie zmieniają.
+
+Stałe teksty strony (tytuły sekcji, przyciski, komunikaty, opisy dla czytników ekranu, e-mail RSVP)
+są w kodzie: [`src/texts.js`](src/texts.js). Prywatne teksty z `config.json` mogą mieć wersję angielską –
+zamiast tekstu obiekt `{ "pl": "…", "en": "…" }` (także dla list, np. `bus.lead`):
+
+```json
+"description": { "pl": "Uroczysta msza święta…", "en": "A solemn holy mass…" },
+"lead": { "pl": ["Dla Gości…", { "strong": "…" }, "…"], "en": ["For Guests…", { "strong": "…" }, "…"] }
+```
+
+- Bez `"en"` (albo przy zwykłym tekście, jak w starym `config.json`) strona po angielsku pokazuje polski tekst –
+  stary `config.json` działa bez zmian. `"pl"` jest obowiązkowe (`npm run encrypt` sprawdza kształt).
+- Tłumaczy się: `label`, `time`, `description` miejsc, `bus.lead`, `time` / `note` przystanków
+  (ewentualnie opisowe `place`, np. „Kościół w [miejscowości]”), `bus.returnNote`, `role` kontaktów.
+  Imiona, nazwy, adresy, współrzędne, e-maile i telefony zostają w jednym języku.
+- Datę (`wedding.date`, `wedding.rsvpDeadline`, zapis `dd.mm.rrrr`) strona sama pokazuje po angielsku
+  („10 July 2027”).
+- Angielskie teksty są tak samo prywatne jak polskie: tylko w `config.json` i sekrecie `WEDDING_CONFIG`
+  (po zmianie: `gh secret set WEDDING_CONFIG < config.json`). Wzór: [`config.example.json`](config.example.json).
+
 Zdjęcia: pliki w `public/photos/` **nie są szyfrowane** – każdy może je pobrać, a w publicznym
 repozytorium są widoczne. Ścieżkę ustawia się w danych, np. `"photo": "./photos/para.jpg"`.
 Dopóki `photo` jest `null`, wyświetlana jest ilustracja.
@@ -112,7 +140,7 @@ albo skopiuj ten link i otwórz go w aktualnej przeglądarce Chrome lub Firefox.
 żadnych danych, a klucz zostaje w adresie, więc skopiowany link działa w innej przeglądarce.
 Nie ma żadnej wersji „awaryjnej” bez szyfrowania.
 
-Testy (Playwright): `npm run qa:smoke` – komputer, Pixel 7 (Chrome), Samsung Internet (Chromium z user
+Testy (Playwright, strona po polsku i po angielsku): `npm run qa:smoke` – komputer, Pixel 7 (Chrome), Samsung Internet (Chromium z user
 agentem i ekranem Galaxy S24), Firefox na Androida (Gecko, wąski ekran, user agent Firefoksa – bez
 emulacji telefonu, której Playwright dla Firefoksa nie ma), stary mały telefon (320 px, Chrome 88, bez
 nowszych funkcji JS) i iPhone 15 (WebKit); `npm run qa:compat` – komunikat dla starych przeglądarek
