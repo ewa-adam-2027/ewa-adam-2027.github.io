@@ -1,6 +1,7 @@
 // Generuje kod QR prowadzący do strony – do wydruku na zaproszeniu.
-// Do adresu dopisywany jest klucz (#k=...) z WEDDING_KEY albo pliku .wedding-key –
-// bez niego strona pokazuje tylko prośbę o zeskanowanie kodu.
+// Do adresu dopisywany jest klucz (#k=...) z WEDDING_KEY albo pliku .wedding-key (klucz główny, partia 1),
+// a z opcją --batch <nazwa> – klucz tej partii z WEDDING_KEYS / .wedding-keys.json (scripts/keys.mjs).
+// Bez klucza strona pokazuje tylko prośbę o zeskanowanie kodu.
 //
 // Kod jest przygotowany do małego wydruku (ok. 3 cm):
 //   - poziom korekcji błędów M (ok. 15% uszkodzeń) – przy 16-bajtowym kluczu daje wersję 4
@@ -11,11 +12,12 @@
 //   - margines 4 moduły (cicha strefa wg normy QR), czarny na białym (najwyższy kontrast),
 //   - SVG o fizycznym rozmiarze (cm) do druku i PNG z całkowitą liczbą pikseli na moduł.
 //
-// Użycie: npm run qr -- https://ewa-adam-2027.github.io/ [--cm 3] [--out <katalog>]
+// Użycie: npm run qr -- https://ewa-adam-2027.github.io/ [--batch <nazwa>] [--cm 3] [--out <katalog>]
 // Adres z kluczem nie jest wypisywany na ekran.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import QRCode from 'qrcode'
+import { mainKey, readBatches } from './keys.mjs'
 
 const MARGIN = 4 // moduły cichej strefy (norma QR)
 const MIN_MODULE_MM = 0.7 // zalecany najmniejszy moduł przy zwykłej drukarce / tanim druku
@@ -40,10 +42,27 @@ if (!(sizeCm > 0)) {
 const outDir = option('--out', '.')
 mkdirSync(outDir, { recursive: true })
 
-const key = (process.env.WEDDING_KEY || (existsSync('.wedding-key') ? readFileSync('.wedding-key', 'utf8') : '')).trim()
-if (!key) {
-  console.error('Brak klucza (.wedding-key albo WEDDING_KEY) – kod QR nie otworzyłby zaproszenia.')
-  process.exit(1)
+const batch = option('--batch', null)
+let key
+if (batch) {
+  let batches
+  try {
+    ;({ batches } = readBatches())
+  } catch (e) {
+    console.error(e.message)
+    process.exit(1)
+  }
+  key = batches[batch]
+  if (!key) {
+    console.error(`Nie ma partii "${batch}" (lista: npm run encrypt -- --list).`)
+    process.exit(1)
+  }
+} else {
+  key = mainKey()
+  if (!key) {
+    console.error('Brak klucza (.wedding-key albo WEDDING_KEY) – kod QR nie otworzyłby zaproszenia.')
+    process.exit(1)
+  }
 }
 const page = base.split('#')[0]
 const url = `${page}#k=${key}`
@@ -70,7 +89,7 @@ writeFileSync(svgFile, svg)
 
 const moduleMm = (sizeCm * 10) / total
 const minCm = (total * MIN_MODULE_MM) / 10
-console.log(`Zapisano ${png} i ${svgFile} dla: ${page}#k=<klucz>`)
+console.log(`Zapisano ${png} i ${svgFile} dla: ${page}#k=<klucz${batch ? ` partii ${batch}` : ' główny'}>`)
 console.log(
   `Kod QR: wersja ${version} (siatka ${modules.size}×${modules.size}), korekcja błędów ${EC_LEVEL}, ` +
     `z cichą strefą szerokości ${MARGIN} modułów: ${total}×${total}.`,
