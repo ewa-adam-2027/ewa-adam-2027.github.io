@@ -22,6 +22,9 @@ UI text, comments and commit messages are in Polish.
   - Ad-hoc Playwright scripts go in `.qa/<issue-id>/` (git-ignored, resolves `node_modules`).
   - `npm run qa:compat` – build + old-browser fallback message (no WebCrypto, unparsable bundle, missing
     APIs) and a syntax check of the built bundle against `build.target` (minimum versions: README).
+  - `npm run qa:qr` – QR code with temporary keys: grid size (≤ 33×33 for a 16-byte key), quiet zone,
+    colours, no key in the output, and decoding after a simulated 3 cm print (dpi, blur, noise; jsQR).
+    `-- --real` also checks the real key without printing it.
   - Browser profiles are shared in `scripts/qa/profiles.mjs` (use them in new QA scripts): desktop Chrome,
     Pixel 7, Samsung Internet (UA), Firefox Android (Gecko; `npx playwright install firefox`), old small
     phone (Chrome 88 UA, 320 px), iPhone 15.
@@ -30,11 +33,14 @@ UI text, comments and commit messages are in Polish.
 
 - Real data (names, date, places, phones, e-mails) lives only in `config.json` (git-ignored) and the
   GitHub secret `WEDDING_CONFIG`. `config.example.json` holds placeholders only.
-- The build encrypts it (AES-256-GCM) into `public/zaproszenie.enc`; the key is in `.wedding-key`
+- The build encrypts it (AES-GCM) into `public/zaproszenie.enc`; the key is in `.wedding-key`
   (git-ignored) and secret `WEDDING_KEY`, and reaches guests via the QR link `…/#k=<key>`.
+  Since 2026-12-16 the key is 16 bytes (AES-128) for a less dense QR code (33×33); 32-byte keys are
+  still accepted.
 - Never commit, print, or paste the key or real data into tracked files, commit messages, PR text or
   issue files – write `#k=<key>` instead. Never put real data in source code (it would be public).
-- Never regenerate the key (`--new-key`): it invalidates every printed QR code.
+- Never regenerate the key (`--new-key`) unless the user explicitly asks: it invalidates every printed
+  QR code. Rotation steps are in the README.
 - Do not change GitHub secrets, Pages settings, rulesets or other repo settings unless the user asks.
 
 ## Git workflow
