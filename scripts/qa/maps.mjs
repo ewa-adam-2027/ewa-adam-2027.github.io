@@ -2,12 +2,14 @@
 // Na komputerze i telefonach, przy działającej, zablokowanej i nietrwałej pamięci przeglądarki sprawdza:
 //   1. link każdego miejsca: Google Maps /maps/dir/ z api=1, właściwym `destination` (nazwa + adres
 //      z config.json), travelmode=driving, a dir_action=navigate tylko na telefonie,
-//   2. napis przycisku (telefon / komputer) – także w pierwszym wyrenderowanym stanie strony,
+//   2. widoczny napis przycisku (telefon / komputer) – także w pierwszym wyrenderowanym stanie
+//      strony – i nazwę dostępną dla czytnika ekranu (napis + nazwa miejsca z config.json),
 //   3. kliknięcie: Mapy otwierają się w nowej karcie bez dostępu do zaproszenia (window.opener),
 //      a karta zaproszenia zostaje nietknięta – po powrocie pełne zaproszenie w tym samym miejscu,
 //   4. Mapy w tej samej karcie (przeglądarka zignoruje nową kartę) i „wstecz”: zaproszenie
 //      odblokowane w tym samym miejscu,
 //   5. powrót do karty, którą telefon w tle wyrzucił z pamięci (przeładowanie): jak wyżej.
+// Profile przeglądarek (w tym Samsung Internet, Firefox na Androida, stary mały telefon): profiles.mjs.
 // Strony Google są podmieniane atrapą – test nie zależy od dostępności serwerów Google.
 // Prawdziwe nazwy i adresy są czytane z config.json tylko do porównań i nigdy nie są wypisywane.
 //
@@ -17,8 +19,8 @@ import { execSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { chromium, devices, webkit } from 'playwright'
 import { preview } from 'vite'
+import { newContext, profiles } from './profiles.mjs'
 import { readKey } from './sensitive.mjs'
 
 const args = process.argv.slice(2)
@@ -30,17 +32,12 @@ if (!args.includes('--no-build')) execSync('npm run -s build', { stdio: 'inherit
 
 const key = readKey()
 // Oczekiwany cel trasy dla każdego miejsca (id → "nazwa, adres") – tylko w pamięci, bez wypisywania.
-const expected = new Map(
-  JSON.parse(readFileSync('config.json', 'utf8')).venues.map((v) => [v.id, `${v.name}, ${v.address}`]),
-)
+const venues = JSON.parse(readFileSync('config.json', 'utf8')).venues
+const expected = new Map(venues.map((v) => [v.id, `${v.name}, ${v.address}`]))
+// Nazwa miejsca (id → nazwa) – część nazwy przycisku dla czytnika ekranu.
+const venueNames = new Map(venues.map((v) => [v.id, v.name]))
 const server = await preview({ preview: { port: 0, strictPort: false, host: '127.0.0.1' }, logLevel: 'silent' })
 const base = server.resolvedUrls.local[0]
-
-const profiles = [
-  { name: 'desktop-chrome', type: chromium, mobile: false, options: { viewport: { width: 1280, height: 900 } } },
-  { name: 'android-pixel7', type: chromium, mobile: true, options: devices['Pixel 7'] },
-  { name: 'iphone15-webkit', type: webkit, mobile: true, options: devices['iPhone 15'] },
-]
 
 // Warunki pamięci przeglądarki (jak w 0001), wstrzykiwane przed skryptami strony przy każdym wczytaniu.
 const storageModes = {
@@ -65,13 +62,25 @@ const storageModes = {
   },
 }
 
+// Widoczny napis elementu: tekst bez fragmentów tylko dla czytnika ekranu (.sr-only).
+const visibleText = (el) => {
+  const copy = el.cloneNode(true)
+  copy.querySelectorAll('.sr-only').forEach((s) => s.remove())
+  return copy.textContent.trim()
+}
+
 // Zapisuje pierwszy stan przycisków nawigacji, jaki pojawił się w DOM (zanim cokolwiek go zmieni).
 const recordFirstButtons = () => {
   window.__pierwszePrzyciski = null
   new MutationObserver((_, observer) => {
     const links = document.querySelectorAll('.venue a.btn')
     if (!links.length) return
-    window.__pierwszePrzyciski = [...links].map((a) => ({ href: a.href, text: a.textContent }))
+    const visibleText = (el) => {
+      const copy = el.cloneNode(true)
+      copy.querySelectorAll('.sr-only').forEach((s) => s.remove())
+      return copy.textContent.trim()
+    }
+    window.__pierwszePrzyciski = [...links].map((a) => ({ href: a.href, text: visibleText(a) }))
     observer.disconnect()
   }).observe(document, { childList: true, subtree: true })
 }
@@ -133,7 +142,8 @@ const scrollToButton = async (page, id) => {
   await page.waitForTimeout(150)
 }
 
-for (const { name, type, mobile, options } of profiles) {
+for (const profile of profiles) {
+  const { name, type, mobile } = profile
   let browser
   try {
     browser = await type.launch()
@@ -144,7 +154,7 @@ for (const { name, type, mobile, options } of profiles) {
   }
   for (const [mode, init] of Object.entries(storageModes)) {
     const label = (s) => `[${name}/${mode}] ${s}`
-    const context = await browser.newContext(options)
+    const context = await newContext(browser, profile)
     try {
       if (init) await context.addInitScript(init)
       await context.addInitScript(recordFirstButtons)
@@ -168,7 +178,11 @@ for (const { name, type, mobile, options } of profiles) {
         const link = page.locator(`#${id} a.btn`)
         const problems = urlProblems(await link.getAttribute('href'), id, mobile)
         check(label(`${id}: link do trasy w Google Maps`), problems.length === 0, problems.join(', '))
-        check(label(`${id}: napis ${mobile ? 'telefon' : 'komputer'}`), (await link.textContent()) === (mobile ? MOBILE_LABEL : DESKTOP_LABEL))
+        const buttonLabel = mobile ? MOBILE_LABEL : DESKTOP_LABEL
+        check(label(`${id}: napis ${mobile ? 'telefon' : 'komputer'}`), (await link.evaluate(visibleText)) === buttonLabel)
+        // Nazwa dla czytnika ekranu: ten sam napis + nazwa właściwego miejsca (wartość z config.json nie jest wypisywana).
+        const named = page.locator(`#${id}`).getByRole('link', { name: `${buttonLabel} – ${venueNames.get(id)}`, exact: true })
+        check(label(`${id}: czytnik ekranu: napis + nazwa miejsca`), (await named.count()) === 1)
         check(label(`${id}: nowa karta (target=_blank)`), (await link.getAttribute('target')) === '_blank')
         check(label(`${id}: rel noopener noreferrer`), /\bnoopener\b/.test((await link.getAttribute('rel')) ?? '') && /\bnoreferrer\b/.test((await link.getAttribute('rel')) ?? ''))
       }

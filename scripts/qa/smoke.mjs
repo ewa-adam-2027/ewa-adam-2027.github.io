@@ -4,15 +4,16 @@
 //   2. z kluczem z kodu QR: pełne zaproszenie (wszystkie sekcje), klucz znika z paska adresu,
 //   3. odświeżenie po zeskanowaniu: zaproszenie nadal widoczne,
 //   4. błędny klucz: komunikat o niepełnym linku,
-//   5. linki w obrębie strony (#miejsca, #autokar), napis przycisku Map (telefon / komputer),
-//      linki e-mail/telefon i brak przewijania strony w poziomie.
+//   5. linki w obrębie strony (#miejsca, #autokar), widoczny napis przycisku Map (telefon /
+//      komputer) i jego nazwa dla czytnika ekranu (z nazwą miejsca), linki e-mail/telefon
+//      i brak przewijania strony w poziomie.
 // Profile przeglądarek (w tym Samsung Internet, Firefox na Androida, stary mały telefon): profiles.mjs.
 // Zrzuty ekranu trafiają do katalogu wyników (domyślnie nowy katalog w /tmp).
 //
 // Użycie: node scripts/qa/smoke.mjs [--no-build] [--out <katalog>]
 // Kod wyjścia 0 = wszystko OK. Klucz nigdy nie jest wypisywany.
 import { execSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { preview } from 'vite'
@@ -28,6 +29,8 @@ if (!args.includes('--no-build')) execSync('npm run -s build', { stdio: 'inherit
 
 const key = readKey()
 const secrets = sensitiveStrings()
+// Miejsca z config.json (id i nazwa) – tylko do porównań, nigdy nie wypisywane.
+const venues = JSON.parse(readFileSync('config.json', 'utf8')).venues
 const server = await preview({ preview: { port: 0, strictPort: false, host: '127.0.0.1' }, logLevel: 'silent' })
 const base = server.resolvedUrls.local[0]
 
@@ -90,8 +93,19 @@ for (const profile of profiles) {
     const afterLinks = await page.locator('#potwierdzenie').waitFor({ timeout: 10000 }).then(() => true, () => false)
     check(name, 'odświeżenie po linku #: nadal odblokowane', afterLinks)
     const label = profile.mobile ? 'Prowadź z mojej lokalizacji' : 'Wyznacz trasę w Google Maps'
-    const labels = await page.locator('.venue a.btn').allTextContents()
-    check(name, `przyciski Map: „${label}”`, labels.length > 0 && labels.every((t) => t.trim() === label))
+    // widoczny napis – bez fragmentów tylko dla czytnika ekranu (.sr-only)
+    const labels = await page.locator('.venue a.btn').evaluateAll((as) =>
+      as.map((a) => {
+        const copy = a.cloneNode(true)
+        copy.querySelectorAll('.sr-only').forEach((s) => s.remove())
+        return copy.textContent.trim()
+      }),
+    )
+    check(name, `przyciski Map: „${label}”`, labels.length === venues.length && labels.every((t) => t === label))
+    for (const venue of venues) {
+      const named = page.locator(`#${venue.id}`).getByRole('link', { name: `${label} – ${venue.name}`, exact: true })
+      check(name, `przycisk Map ${venue.id}: czytnik ekranu: napis + nazwa miejsca`, (await named.count()) === 1)
+    }
     const hrefs = await page.locator('#potwierdzenie a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
     check(name, 'kontakt: linki e-mail i telefon', hrefs.some((h) => h?.startsWith('mailto:')) && hrefs.some((h) => h?.startsWith('tel:')))
     const [scrollWidth, width] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])
