@@ -33,6 +33,27 @@ For every issue in `issues/new/` with `status: awaiting-merge` and a `pr:` URL:
 - closed without merge → `status: blocked`, add a line to *Notes* ("PR closed without merging on …").
 - open → leave it.
 
+## 1a. Check the merged `develop`
+
+Only if step 1 moved **at least one** issue to `done` (otherwise skip). PRs are tested one by one, but
+merged together they can break each other (this happened with PRs #3–#5), so run every suite once on
+the merged `develop` (you are on it after preflight):
+
+```bash
+cmp .wedding-key ~/.local/share/wedding-page/klucze/partia-1-2026-12.key   # frozen batch-1 key; silent output = identical
+for s in smoke maps a11y compat keys qr leaks; do
+  npm run -s qa:$s > /tmp/qa-$s.log 2>&1; echo "qa:$s exit $?"
+done
+```
+
+- If `cmp` says the files differ, also run the suites with `WEDDING_KEY="$(cat <that file>)"` set (CLAUDE.md,
+  "FROZEN"), never echoing it. Run the suites one after another – they share ports and `dist/`.
+- Keep the output in the log files, not in the conversation. For a failing suite look only at the
+  relevant lines of its log (`tail`, `grep -i fail`); never paste a key, a `#k=` address or real data.
+- Report to the user in step 4: all green, or the list of failing suites with a one-line symptom each.
+- **Never fix failures yourself** and don't start the engineer. The user decides whether to record an
+  issue (`/issue`).
+
 ## 2. Pick issues
 
 The IDs given by the user, otherwise every issue in `issues/new/` with `status: new`, in ID order.
@@ -80,4 +101,4 @@ Skip `blocked`/`awaiting-merge` unless the user named them explicitly. If nothin
 
 A short table: issue, result (PR link / blocked + why / needs info), attempts. Then what the user
 should do: review and merge the PRs (merging deploys the live site), the manual phone checks, and
-answers needed for blocked issues. Run `/resolve-issues` again after merging to move issues to done.
+answers needed for blocked issues, and – if step 1a ran – the result of the suites on `develop`. Run `/resolve-issues` again after merging to move issues to done.
