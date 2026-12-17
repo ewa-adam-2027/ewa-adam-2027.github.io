@@ -117,6 +117,36 @@ Pixelu 7, Firefoksie na Androida i iPhonie 15; na tymczasowych kluczach: nowa pa
 usunięcie partii (jej klucz z adresu i zapamiętany → komunikat o nieaktualnym linku, pozostałe działają),
 ochrona klucza partii 1, brak nazw i liczby kluczy w pliku. Na końcu przywraca plik z prawdziwymi kluczami.
 
+### Osobiste linki dla gości
+
+Gdy gość odpisze (potwierdzi albo odmówi) albo zgubi zaproszenie, możesz wysłać mu osobisty link
+(e-mail, SMS, WhatsApp). Każdy link ma własny klucz i etykietę (np. „Rodzina Kowalskich”) i można go
+unieważnić osobno – kod QR z zaproszeń (partia 1) oraz pozostałe linki działają dalej. Adres i format
+(`…/#k=<klucz>`) są te same, link otwiera dokładnie to samo zaproszenie; język wybiera telefon gościa.
+
+- klucze i etykiety: `.wedding-links.json` / sekret `WEDDING_LINKS` (nie trafia do gita; opcjonalny),
+  JSON `{ "Rodzina Kowalskich": { "key": "<klucz>", "created": "2026-12-17" }, … }`. Przechowuj jak `.wedding-key`.
+- etykiet ani liczby linków nie ma na stronie ani w publikowanym pliku (patrz „Jak to działa” wyżej).
+
+```bash
+npm run link -- "Rodzina Kowalskich"           # nowy link: wypisuje go i zapisuje kod QR (PNG, SVG) w linki/
+gh secret set WEDDING_LINKS < .wedding-links.json
+gh workflow run deploy.yml --ref develop       # link zadziała dopiero po wdrożeniu
+npm run link -- --list                         # etykiety i daty utworzenia (bez kluczy)
+npm run link -- --revoke "Rodzina Kowalskich"  # usuwa klucz; potem ponownie secret set + deploy
+```
+
+Polecenie `link` wypisuje link z kluczem celowo – po to, żeby go skopiować i wysłać gościowi. Nie wklejaj
+go do gita, zgłoszeń ani PR-ów. Po wdrożeniu sprawdź link w oknie prywatnym, zanim go wyślesz. Po
+unieważnieniu gość z tym linkiem (także z kluczem zapamiętanym w przeglądarce) zobaczy komunikat o
+nieaktualnym linku.
+
+Kompromis prywatności: link wysłany e-mailem/SMS-em/WhatsAppem widzi ten serwis, a gość może go
+przekazać dalej. Część po `#` nie jest wysyłana do serwera strony, a podgląd linku pokazuje tylko ogólny
+tytuł i opis z `index.html` (nic prywatnego). Osobisty link ogranicza szkody do jednego, unieważnialnego
+klucza; unieważnienie nie „odbiera” tego, co ktoś już zobaczył. Strona nie wyświetla etykiety gościa.
+Test: `npm run qa:keys` (część „linki”).
+
 ### Wersja angielska
 
 Strona jest po polsku i po angielsku. Język na start: wybór gościa z przełącznika **PL | EN** (w prawym
@@ -159,7 +189,7 @@ Jednorazowa konfiguracja repozytorium na GitHubie:
 2. **Settings → Environments → github-pages → Deployment branches**: dodaj `develop`
    (albo ustaw `develop` jako gałąź domyślną) – inaczej wdrożenie zostanie zablokowane.
 3. **Settings → Secrets and variables → Actions**: sekrety `WEDDING_CONFIG` i `WEDDING_KEY`
-   (opcjonalnie `WEDDING_KEYS` – kolejne partie kodów QR).
+   (opcjonalnie `WEDDING_KEYS` – kolejne partie kodów QR, `WEDDING_LINKS` – osobiste linki gości).
 
 Strona: **https://ewa-adam-2027.github.io/** (repozytorium `ewa-adam-2027/ewa-adam-2027.github.io`).
 Ma znacznik `noindex`, więc nie pojawia się w wyszukiwarkach – trafia się na nią z kodu QR.

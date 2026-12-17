@@ -26,11 +26,13 @@ jobs:
       - run: npm ci
       # Dane zaproszenia i klucze są tylko w sekretach repozytorium – do strony trafia sam szyfrogram.
       # WEDDING_KEYS (kolejne partie kodów QR) jest opcjonalny – bez niego działa sam WEDDING_KEY (partia 1).
+      # WEDDING_LINKS (osobiste linki gości, npm run link) też jest opcjonalny.
       - run: npm run build
         env:
           WEDDING_CONFIG: ${{ secrets.WEDDING_CONFIG }}
           WEDDING_KEY: ${{ secrets.WEDDING_KEY }}
           WEDDING_KEYS: ${{ secrets.WEDDING_KEYS }}
+          WEDDING_LINKS: ${{ secrets.WEDDING_LINKS }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
