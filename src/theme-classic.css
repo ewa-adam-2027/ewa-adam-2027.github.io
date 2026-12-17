@@ -242,6 +242,8 @@
 }
 
 [data-theme='classic'] .venue__badge {
+  /* nad złotą ramką karty (.venue::after, później w drzewie) – ramka nie przecina plakietki */
+  z-index: 1;
   border: 1px solid var(--gold-light);
   font-weight: 500;
   letter-spacing: 0.08em;
