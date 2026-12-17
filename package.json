@@ -14,6 +14,7 @@
     "qa:a11y": "node scripts/qa/a11y.mjs",
     "qr": "node scripts/generate-qr.mjs",
     "qa:compat": "node scripts/qa/compat.mjs",
+    "qa:keys": "node scripts/qa/keys.mjs",
     "qa:leaks": "node scripts/qa/leak-check.mjs",
     "qa:maps": "node scripts/qa/maps.mjs",
     "qa:qr": "node scripts/qa/qr.mjs",

@@ -25,6 +25,8 @@ UI text, comments and commit messages are in Polish.
   - `npm run qa:qr` – QR code with temporary keys: grid size (≤ 33×33 for a 16-byte key), quiet zone,
     colours, no key in the output, and decoding after a simulated 3 cm print (dpi, blur, noise; jsQR).
     `-- --real` also checks the real key without printing it.
+  - `npm run qa:keys` – run for every change: opens the site with the real batch-1 key from the frozen copy
+    and checks the multi-key tooling. New QR codes = `--new-key --batch <name>`, never `--new-key --force`.
   - Browser profiles are shared in `scripts/qa/profiles.mjs` (use them in new QA scripts): desktop Chrome,
     Pixel 7, Samsung Internet (UA), Firefox Android (Gecko; `npx playwright install firefox`), old small
     phone (Chrome 88 UA, 320 px), iPhone 15.

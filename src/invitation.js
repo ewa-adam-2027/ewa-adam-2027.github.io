@@ -4,7 +4,8 @@ import { localize, useLanguage } from './i18n.js'
 // Dane zaproszenia są publikowane tylko w postaci zaszyfrowanej (public/zaproszenie.enc,
 // patrz scripts/encrypt-config.mjs). Klucz przychodzi w adresie z kodu QR: https://…/#k=<klucz>.
 // Klucz ma 16 bajtów (AES-128-GCM) albo – w starszym formacie – 32 bajty (AES-256-GCM); WebCrypto
-// sam dobiera wariant po długości, więc działają oba.
+// sam dobiera wariant po długości, więc działają oba. Kolejne partie kodów QR mają własne klucze –
+// każdy aktywny otwiera to samo zaproszenie; klucz usuniętej partii daje komunikat o nieaktualnym linku.
 // Część adresu po „#” nie jest wysyłana do serwera. Po udanym odszyfrowaniu klucz zostaje
 // zapamiętany w przeglądarce gościa i usunięty z paska adresu.
 //
@@ -104,13 +105,32 @@ const followHashNavigation = (key) => {
   window.addEventListener('hashchange', attach)
 }
 
+const IV_BYTES = 12
+
+const importKey = (keyBytes) => crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt'])
+const openAesGcm = (key, ivBytes, data) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: ivBytes }, key, data)
+
+// Format v2 (szyfrowanie kopertowe, patrz scripts/encrypt-config.mjs): dane są zaszyfrowane losowym kluczem
+// danych, a ten – osobno kluczem każdej partii kodów QR („przegródki” bez nazw, dopełnione losowymi).
+// Klucz z adresu próbujemy na każdej przegródce (kilkadziesiąt bajtów, milisekundy); pasuje najwyżej jedna.
+// Format v1 (jeden szyfrogram wprost kluczem z adresu) – dawne pliki, na wszelki wypadek.
 async function decrypt(keyText, payload) {
-  const key = await crypto.subtle.importKey('raw', fromBase64Url(keyText), 'AES-GCM', false, ['decrypt'])
-  const plain = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: fromBase64Url(payload.iv) },
-    key,
-    fromBase64Url(payload.ct),
-  )
+  const key = await importKey(fromBase64Url(keyText))
+  let dataKey = key
+  if (payload.v === 2) {
+    dataKey = null
+    for (const slot of payload.keys) {
+      const bytes = fromBase64Url(slot)
+      try {
+        dataKey = await importKey(await openAesGcm(key, bytes.slice(0, IV_BYTES), bytes.slice(IV_BYTES)))
+        break
+      } catch {
+        // przegródka innej partii albo losowe dopełnienie
+      }
+    }
+    if (!dataKey) throw new Error('Klucz nie pasuje do żadnej przegródki')
+  }
+  const plain = await openAesGcm(dataKey, fromBase64Url(payload.iv), fromBase64Url(payload.ct))
   return JSON.parse(new TextDecoder().decode(plain))
 }
 

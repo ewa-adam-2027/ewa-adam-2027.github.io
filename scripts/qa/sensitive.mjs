@@ -2,6 +2,7 @@
 // (imiona, daty, adresy, współrzędne, przystanki, telefony, e-maile...). Używane przez testy QA,
 // żeby sprawdzić, czy prawdziwe dane nie trafiły do publikowanych plików ani do repozytorium.
 import { existsSync, readFileSync } from 'node:fs'
+import { activeKeys, frozenKey } from '../keys.mjs'
 
 const strings = (value, out = []) => {
   if (typeof value === 'string') out.push(value)
@@ -55,3 +56,6 @@ export const readKey = () => {
   if (!key) throw new Error('Brak klucza (.wedding-key) – testy QA go potrzebują.')
   return key
 }
+
+// Wszystkie aktywne klucze (główny i kolejne partie) oraz klucz partii 1 – do sprawdzania wycieków.
+export const readAllKeys = () => [...new Set([...activeKeys().map((k) => k.key), frozenKey()].filter(Boolean))]

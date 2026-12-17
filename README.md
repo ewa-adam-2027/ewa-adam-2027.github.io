@@ -29,7 +29,8 @@ W repozytorium **nie ma** prawdziwych danych. Imiona, data, adresy, autokar, e-m
 - na GitHubie w sekrecie `WEDDING_CONFIG`.
 
 Przy budowaniu [`scripts/encrypt-config.mjs`](scripts/encrypt-config.mjs) szyfruje je (AES-GCM,
-uwierzytelnione) kluczem z `.wedding-key` / sekretu `WEDDING_KEY` do `zaproszenie.enc`. Publikowany jest tylko szyfrogram.
+uwierzytelnione) do `zaproszenie.enc` tak, żeby otwierał je klucz z `.wedding-key` / sekretu `WEDDING_KEY`
+(oraz klucze kolejnych partii kodów QR, jeśli są – patrz niżej). Publikowany jest tylko szyfrogram.
 Klucz jest w adresie z kodu QR po znaku `#` (`https://…/#k=<klucz>`) – tej części adresu przeglądarka
 nie wysyła do serwera. Bez klucza strona pokazuje tylko prośbę o zeskanowanie kodu QR.
 Po pierwszym otwarciu klucz zostaje zapamiętany w przeglądarce gościa i znika z paska adresu.
@@ -64,6 +65,57 @@ npm run qr -- https://ewa-adam-2027.github.io/   # nowy kod QR do druku
 ```
 
 Po wdrożeniu sprawdź, że nowy kod QR otwiera zaproszenie, a stary link już nie.
+
+**Od 16.12.2026 klucza głównego nie zmieniamy** – to klucz partii 1 (zaproszenia rozdane w grudniu 2026),
+który musi działać do ślubu. Nowy kod QR = nowa partia (niżej), nie `--new-key --force`. Budowanie lokalne
+samo odmówi, jeśli wśród aktywnych kluczy zabraknie klucza partii 1 (sprawdza kopię w
+`~/.local/share/wedding-page/klucze/`).
+
+### Kolejne partie kodów QR
+
+Każda partia zaproszeń może mieć własny kod QR (własny klucz) – np. inny wydruk albo kod, który trzeba
+będzie unieważnić. Adres i format linku (`…/#k=<klucz>`) są te same, każdy aktywny klucz otwiera to samo
+zaproszenie, a usunięcie partii wyłącza tylko jej kod.
+
+- klucz główny (partia 1): `.wedding-key` / sekret `WEDDING_KEY` – bez zmian,
+- kolejne partie: `.wedding-keys.json` / sekret `WEDDING_KEYS` (nie trafia do gita), JSON
+  `{ "partia-2-2027-04": "<klucz>", … }`. Sekret `WEDDING_KEYS` jest opcjonalny – bez niego działa sam klucz główny.
+  Przechowuj ten plik jak `.wedding-key` (np. menedżer haseł).
+
+Nowa partia (pozostałe klucze i kody QR bez zmian):
+
+```bash
+npm run encrypt -- --new-key --batch partia-2-2027-04   # nowy klucz w .wedding-keys.json
+gh secret set WEDDING_KEYS < .wedding-keys.json          # klucze partii dla GitHub Actions
+gh workflow run deploy.yml --ref develop                 # wdrożenie (zaproszenie otworzy też nowy klucz)
+npm run qr -- https://ewa-adam-2027.github.io/ --batch partia-2-2027-04   # kod QR tej partii do druku
+```
+
+Drukuj dopiero po wdrożeniu i sprawdzeniu, że nowy kod otwiera zaproszenie. Lista partii (bez kluczy):
+`npm run encrypt -- --list`.
+
+Unieważnienie partii (np. kod trafił do sieci) – tylko jej kod przestaje działać:
+
+```bash
+npm run encrypt -- --revoke partia-2-2027-04             # usuwa klucz z .wedding-keys.json
+gh secret set WEDDING_KEYS < .wedding-keys.json
+gh workflow run deploy.yml --ref develop
+```
+
+Po wdrożeniu goście z tym kodem (także z kluczem zapamiętanym w przeglądarce) zobaczą komunikat o
+nieaktualnym linku. Klucza partii 1 nie da się tak usunąć.
+
+Jak to działa (szyfrowanie kopertowe): przy każdym budowaniu dane są szyfrowane raz nowym, losowym kluczem
+danych, a ten klucz – osobno każdym aktywnym kluczem partii. W pliku nie ma nazw partii, „przegródki” są w
+losowej kolejności i dopełnione losowymi do wielokrotności 16, więc nie widać, ile jest kluczy. Plik rośnie
+o ok. 1,3 KB na każde 16 kluczy. Usunięty klucz nie otworzy kolejnego wdrożenia (nowy klucz danych);
+wcześniej pobrane kopie pliku oczywiście nadal może odczytać – unieważnienie chroni przyszłe zmiany danych
+i zatrzymuje kod QR, nie „odbiera” tego, co ktoś już zobaczył.
+
+Test: `npm run qa:keys` – klucz partii 1 (prawdziwa wartość, niewypisywana) otwiera stronę na komputerze,
+Pixelu 7, Firefoksie na Androida i iPhonie 15; na tymczasowych kluczach: nowa partia, lista, kod QR partii,
+usunięcie partii (jej klucz z adresu i zapamiętany → komunikat o nieaktualnym linku, pozostałe działają),
+ochrona klucza partii 1, brak nazw i liczby kluczy w pliku. Na końcu przywraca plik z prawdziwymi kluczami.
 
 ### Wersja angielska
 
@@ -106,7 +158,8 @@ Jednorazowa konfiguracja repozytorium na GitHubie:
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 2. **Settings → Environments → github-pages → Deployment branches**: dodaj `develop`
    (albo ustaw `develop` jako gałąź domyślną) – inaczej wdrożenie zostanie zablokowane.
-3. **Settings → Secrets and variables → Actions**: sekrety `WEDDING_CONFIG` i `WEDDING_KEY`.
+3. **Settings → Secrets and variables → Actions**: sekrety `WEDDING_CONFIG` i `WEDDING_KEY`
+   (opcjonalnie `WEDDING_KEYS` – kolejne partie kodów QR).
 
 Strona: **https://ewa-adam-2027.github.io/** (repozytorium `ewa-adam-2027/ewa-adam-2027.github.io`).
 Ma znacznik `noindex`, więc nie pojawia się w wyszukiwarkach – trafia się na nią z kodu QR.
@@ -154,7 +207,8 @@ na telefonie.
 npm run qr -- https://ewa-adam-2027.github.io/
 ```
 
-Skrypt sam dopisuje klucz (`#k=…`) z `.wedding-key` (adresu z kluczem nie wypisuje).
+Skrypt sam dopisuje klucz (`#k=…`) z `.wedding-key` (adresu z kluczem nie wypisuje). Kod dla kolejnej
+partii: `--batch <nazwa>` (klucz z `.wedding-keys.json`, patrz „Kolejne partie kodów QR”).
 
 Powstaną `qr-zaproszenie.svg` (wektor do druku, od razu w rozmiarze 3 cm z marginesem) i
 `qr-zaproszenie.png` (30 px na moduł, ok. 1230 px). Opcje: `--cm 2,5` – inny rozmiar wydruku,

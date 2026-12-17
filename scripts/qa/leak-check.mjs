@@ -1,13 +1,13 @@
-// Sprawdza, czy prawdziwe dane zaproszenia (z config.json) albo klucz nie wyciekły do:
+// Sprawdza, czy prawdziwe dane zaproszenia (z config.json) albo któryś z kluczy nie wyciekły do:
 //   - zbudowanej strony (dist/, bez zaszyfrowanego zaproszenie.enc),
 //   - plików śledzonych przez git (wszystko, co trafi na publiczny GitHub),
 //   - opcjonalnie dodatkowych plików/tekstów podanych jako argumenty (np. opis PR).
 // Użycie: node scripts/qa/leak-check.mjs [plik ...]
-// Nigdy nie wypisuje samego klucza.
+// Nigdy nie wypisuje samych kluczy.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { readKey, sensitiveStrings } from './sensitive.mjs'
+import { readAllKeys, sensitiveStrings } from './sensitive.mjs'
 
 const files = []
 const walk = (dir) => {
@@ -25,14 +25,14 @@ files.push(...tracked.filter((f) => existsSync(f) && !f.startsWith('config.examp
 files.push(...process.argv.slice(2))
 
 const needles = sensitiveStrings()
-const key = readKey()
+const keys = readAllKeys() // klucz główny, kolejne partie i kopia klucza partii 1
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const patterns = needles.map((n) => [n, new RegExp(`(?<![\\p{L}\\d])${escape(n)}(?![\\p{L}\\d])`, 'u')])
 
 let problems = 0
 for (const file of files) {
   const text = readFileSync(file, 'utf8')
-  if (text.includes(key)) {
+  if (keys.some((key) => text.includes(key))) {
     console.log(`✖ ${file}: zawiera KLUCZ zaproszenia`)
     problems++
   }
