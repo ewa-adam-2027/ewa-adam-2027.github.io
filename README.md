@@ -205,7 +205,7 @@ i CSS jest przepisywana przy budowaniu):
 | Chrome (Android, komputer), Edge | 88 | także stare telefony z Androidem 5–7, które nie dostają już nowych wersji Chrome |
 | Samsung Internet | 15 (silnik Chromium 90) | |
 | Firefox (Android, komputer) | 78 | |
-| Safari (iPhone / iPad, Mac) | 14 (iOS 14) | |
+| Safari (iPhone / iPad, Mac) | 14.1 (iOS / iPadOS 14.5) | składnia JS działa już od Safari 14, ale układ strony potrzebuje CSS `gap` we flexboxie i `inset` (Safari 14.1) |
 
 Skąd te wersje – czego strona potrzebuje:
 
@@ -214,7 +214,9 @@ Skąd te wersje – czego strona potrzebuje:
 - **moduły JS** (`<script type="module">`, Chrome 61 / Firefox 60 / Safari 11) i składnia ES2020 (`?.`, `??`),
   do której przepisywany jest kod React 19 i aplikacji,
 - `String.prototype.replaceAll` (Chrome 85 / Firefox 77 / Safari 13.1), `history.state` / `replaceState` (wszędzie),
-- CSS: `:is()` i `aspect-ratio` (Chrome 88); w starszych Firefoksie i Safari mapa ma stałą wysokość,
+- CSS: `gap` we flexboxie i `inset` (Chrome 84 / Firefox 63 / Safari 14.1 = iOS 14.5; build ich nie przepisuje,
+  więc na iOS 14.0–14.4 odstępy i ozdobne ramki wyglądają źle, ale strona się otwiera i czyta),
+  `:is()` i `aspect-ratio` (Chrome 88); w starszych Firefoksie i Safari mapa ma stałą wysokość,
   a `100svh` ma zapas `100vh`.
 
 **Starsze przeglądarki** nie dostają pustej strony: mały skrypt w [`index.html`](index.html) (stara składnia ES5)
