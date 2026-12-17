@@ -206,4 +206,6 @@ console.log(
   `Zaszyfrowano dane zaproszenia → ${OUT_FILE} (aktywne klucze: ${keys.length}; ` +
     `teksty z wersją angielską: ${english}; pozostałe po angielsku = polski)`,
 )
-if (!process.env.CI) console.log(`Podgląd lokalny: http://localhost:5173/#k=${keys[0].key}`)
+// Klucz nie trafia do terminala (logi, zrzuty ekranu, wklejone wyniki) – adres z kluczem tylko na wyraźną prośbę.
+if (args.includes('--show-url')) console.log(`Podgląd lokalny: http://localhost:5173/#k=${keys[0].key}`)
+else if (!process.env.CI) console.log('Podgląd lokalny: http://localhost:5173/#k=<klucz z .wedding-key> (pełny adres: npm run encrypt -- --show-url)')
