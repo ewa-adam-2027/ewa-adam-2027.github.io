@@ -97,13 +97,22 @@ const forgetKey = () => {
 // Linki w obrębie strony (#miejsca, #autokar…) tworzą nowy wpis w historii z pustym stanem.
 // Dopisujemy do niego klucz, żeby odświeżenie po kliknięciu takiego linku też działało.
 // „popstate” przychodzi od razu po zmianie wpisu, „hashchange” – chwilę później (zapas).
+// Zmiana adresu na taki z „#k=” to nowy klucz do odczytania (patrz watchKeyInUrl), a nie link w obrębie strony.
+let navigationKey = null
 const followHashNavigation = (key) => {
+  const first = navigationKey === null
+  navigationKey = key
+  if (!first) return
   const attach = () => {
-    if (keyFromHistory() !== key) keepKeyInHistory(key)
+    if (!keyFromUrl() && keyFromHistory() !== navigationKey) keepKeyInHistory(navigationKey)
   }
   window.addEventListener('popstate', attach)
   window.addEventListener('hashchange', attach)
 }
+
+// Gość wkleja link z kodu do paska adresu otwartej już karty: zmienia się tylko „#k=…”, strona się nie
+// przeładowuje. Wołamy wtedy callback, żeby odczytać nowy klucz (loadInvitation) bez odświeżania.
+export const watchKeyInUrl = (onKey) => window.addEventListener('hashchange', () => keyFromUrl() && onKey())
 
 const IV_BYTES = 12
 

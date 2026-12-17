@@ -4,7 +4,7 @@ import App from './App.jsx'
 import Locked from './components/Locked.jsx'
 import { LanguageProvider } from './components/LanguageSwitch.jsx'
 import { ThemeContext, currentTheme } from './theme.js'
-import { InvitationContext, loadInvitation } from './invitation.js'
+import { InvitationContext, loadInvitation, watchKeyInUrl } from './invitation.js'
 import { applyDocumentLanguage, followHashNavigation, initialLanguage } from './i18n.js'
 import './styles.css'
 import './theme-lace.css'
@@ -19,7 +19,8 @@ if (!window.zaproszenieNieobslugiwane) {
   applyDocumentLanguage(lang)
   followHashNavigation()
 
-  loadInvitation().then((result) =>
+  let latest = 0
+  const show = (result) =>
     root.render(
       <StrictMode>
         <LanguageProvider initial={lang}>
@@ -34,6 +35,13 @@ if (!window.zaproszenieNieobslugiwane) {
           </ThemeContext.Provider>
         </LanguageProvider>
       </StrictMode>,
-    ),
-  )
+    )
+
+  const open = () => {
+    const mine = ++latest
+    loadInvitation().then((result) => mine === latest && show(result))
+  }
+  open()
+  // Nowy „#k=” wklejony w otwartej karcie odblokowuje zaproszenie bez przeładowania.
+  watchKeyInUrl(open)
 }
