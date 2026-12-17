@@ -14,6 +14,8 @@ UI text, comments and commit messages are in Polish.
   - `npm run qa:maps` – build + Google Maps navigation buttons on the venue cards (destination, mobile/desktop
     label, new tab) and returning to the invitation (closing the Maps tab, Back, tab reloaded after discard),
     with working/blocked/non-persistent storage; Google requests are stubbed.
+  - `npm run link -- "<etykieta>"` – osobisty link gościa (własny klucz, `.wedding-links.json` / sekret `WEDDING_LINKS`); `--list`, `--revoke`.
+    Testy: część „linki” w `qa:keys`.
   - `npm run qa:leaks` – checks `dist/` and all git-tracked files for real invitation data or the key.
   - `npm run qa:a11y` – build + accessibility: axe-core (WCAG 2.1 AA, no serious/critical), text contrast
     incl. gold gradients, headings/link names/hidden ornaments, 200% text and 200% zoom on phones (nothing

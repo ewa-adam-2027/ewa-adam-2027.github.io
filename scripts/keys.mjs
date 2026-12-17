@@ -6,6 +6,9 @@
 //   - kolejne partie: zmienna WEDDING_KEYS albo plik .wedding-keys.json (oba nie trafiają do gita),
 //     JSON { "nazwa-partii": "<klucz>", … }. Nazwy partii są tylko lokalnie i w sekrecie –
 //     nigdy w publikowanym pliku.
+//   - osobiste linki gości (npm run link): zmienna WEDDING_LINKS albo plik .wedding-links.json,
+//     JSON { "etykieta": { "key": "<klucz>", "created": "RRRR-MM-DD" }, … }. Etykiety (imiona gości) są tylko
+//     lokalnie i w sekrecie – nigdy w publikowanym pliku ani na stronie.
 // Zmienna ma pierwszeństwo przed plikiem (jak przy WEDDING_CONFIG). Każdy aktywny klucz otwiera zaproszenie.
 // Funkcje rzucają błędy z opisem bez wartości kluczy – klucze nigdy nie są wypisywane.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -23,6 +26,9 @@ export const batchesFile = () => process.env.WEDDING_KEYS_FILE || '.wedding-keys
 // Kopia klucza partii 1 (tylko do odczytu, poza repozytorium). Pusta zmienna wyłącza sprawdzanie (testy).
 const frozenKeyFile = () =>
   process.env.WEDDING_FROZEN_KEY_FILE ?? join(homedir(), '.local/share/wedding-page/klucze/partia-1-2026-12.key')
+
+// Plik z osobistymi linkami gości (testy mogą wskazać plik tymczasowy).
+export const linksFile = () => process.env.WEDDING_LINKS_FILE || '.wedding-links.json'
 
 export const isValidKey = (key) =>
   typeof key === 'string' && /^[A-Za-z0-9_-]+$/.test(key) && KEY_LENGTHS.includes(Buffer.from(key, 'base64url').length)
@@ -61,6 +67,30 @@ export function writeBatches(batches) {
   writeFileSync(batchesFile(), JSON.stringify(batches, null, 2) + '\n', { mode: 0o600 })
 }
 
+// { etykieta: { key, created } } osobistych linków; `fromEnv` – czy z sekretu WEDDING_LINKS.
+export function readLinks() {
+  const fromEnv = Boolean(process.env.WEDDING_LINKS?.trim())
+  const file = linksFile()
+  const raw = fromEnv ? process.env.WEDDING_LINKS : existsSync(file) ? readFileSync(file, 'utf8') : '{}'
+  const source = fromEnv ? 'WEDDING_LINKS' : file
+  let links
+  try {
+    links = JSON.parse(raw)
+  } catch {
+    throw new Error(`${source}: niepoprawny JSON (wzór: { "etykieta": { "key": "<klucz>", "created": "RRRR-MM-DD" } }).`)
+  }
+  if (!links || typeof links !== 'object' || Array.isArray(links))
+    throw new Error(`${source}: oczekiwany obiekt { "etykieta": { "key": "<klucz>", "created": "RRRR-MM-DD" } }.`)
+  for (const [label, link] of Object.entries(links)) {
+    if (!isValidKey(link?.key)) throw new Error(`${source}: klucz linku nr ${Object.keys(links).indexOf(label) + 1} musi mieć 16 albo 32 bajty (base64url).`)
+  }
+  return { links, fromEnv, file }
+}
+
+export function writeLinks(links) {
+  writeFileSync(linksFile(), JSON.stringify(links, null, 2) + '\n', { mode: 0o600 })
+}
+
 // Wszystkie aktywne klucze: [{ name, key }], najpierw główny, bez powtórzeń (ta sama wartość pod dwiema nazwami
 // liczy się raz).
 export function activeKeys() {
@@ -72,6 +102,12 @@ export function activeKeys() {
   }
   for (const [name, key] of Object.entries(readBatches().batches)) {
     if (!list.some((k) => k.key === key)) list.push({ name, key })
+  }
+  // Osobiste linki: nazwa w wynikach jest ogólna (etykiety gości zostają w pliku lokalnym).
+  let n = 0
+  for (const { key } of Object.values(readLinks().links)) {
+    n++
+    if (!list.some((k) => k.key === key)) list.push({ name: `osobisty link nr ${n}`, key })
   }
   return list
 }

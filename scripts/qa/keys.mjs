@@ -7,6 +7,8 @@
 //      ochrona klucza partii 1 (zamrożony) przed usunięciem i przed budowaniem bez niego.
 //   3. Plik zaproszenie.enc: bez nazw partii, liczba przegródek dopełniona do wielokrotności 16,
 //      nowy klucz danych i szyfrogram przy każdym budowaniu.
+//   5. Osobiste linki gości (scripts/link.mjs): nowy link, QR, lista bez kluczy, unieważnienie jednego linku,
+//      etykiety poza plikiem i stroną, linki w przeglądarkach (odświeżenie, #miejsca).
 //   4. Kilka kluczy i usunięta partia w przeglądarkach: każdy aktywny klucz otwiera zaproszenie (także po
 //      odświeżeniu), po usunięciu partii jej klucz (z adresu i zapamiętany) daje komunikat o nieaktualnym
 //      linku i jest zapominany, a pozostałe klucze – w tym partii 1 – nadal działają.
@@ -216,6 +218,91 @@ try {
     for (const [name, key] of [['partia 1', batch1], ['A', keyA]]) {
       const s = await openWithKey(b, key)
       check(b.profile.name, `po usunięciu B: ${name} nadal otwiera zaproszenie`, s.ok)
+      await s.context.close()
+    }
+  }
+
+  // --- 5. Osobiste linki gości (npm run link) ------------------------------------------------------
+  const linkStore = join(tmp, 'linki.json')
+  const linkOut = join(tmp, 'linki')
+  const linkEnv = { ...env, WEDDING_LINKS_FILE: linkStore, WEDDING_KEYS_FILE: join(tmp, 'brak-partii.json') }
+  delete linkEnv.WEDDING_LINKS
+  const link = (toolArgs, e = linkEnv) => tool('scripts/link.mjs', [...toolArgs, '--out', linkOut], e)
+  const labelA = 'Rodzina Testowa Aaa'
+  const labelB = 'Bartosz Testowy Bbb'
+  const links = () => JSON.parse(readFileSync(linkStore, 'utf8'))
+  r = link([labelA])
+  const keyLA = existsSync(linkStore) ? links()[labelA]?.key : null
+  check('linki', 'nowy link: klucz 16 B, data, plik tylko dla właściciela (600)', r.ok && /^[\w-]{22}$/.test(keyLA ?? '') && /^\d{4}-\d{2}-\d{2}$/.test(links()[labelA].created) && (statSync(linkStore).mode & 0o777) === 0o600)
+  check('linki', 'wypisany link ma format …/#k=<klucz> i jest jedyną wzmianką o kluczu', r.output.includes(`${SITE}#k=${keyLA}`) && r.output.split(keyLA).length === 2)
+  const pngs = r.ok ? execSync(`ls ${linkOut}`, { encoding: 'utf8' }).split('\n').filter(Boolean) : []
+  const svgFile = pngs.find((f) => f.endsWith('.svg'))
+  const expectedLink = await QRCode.toString([{ data: `${SITE}#k=${keyLA}`, mode: 'byte' }], options)
+  check('linki', 'zapisano PNG i SVG, kod QR zawiera link', pngs.some((f) => f.endsWith('.png')) && Boolean(svgFile) && readFileSync(join(linkOut, svgFile), 'utf8').endsWith(expectedLink.replace(/^<svg /, '')))
+  r = link([labelB])
+  const keyLB = links()[labelB]?.key
+  check('linki', 'drugi link, pierwszy bez zmian', r.ok && Boolean(keyLB) && keyLB !== keyLA && links()[labelA].key === keyLA)
+  r = link([labelA])
+  check('linki', 'powtórzona etykieta odrzucona, klucz bez zmian', !r.ok && links()[labelA].key === keyLA && noKeyIn(r.output, [keyLA]))
+  r = link([], linkEnv)
+  check('linki', 'brak etykiety odrzucony', !r.ok)
+  r = link([labelA], { ...linkEnv, WEDDING_LINKS: '{}' })
+  check('linki', 'przy ustawionym WEDDING_LINKS plik nie jest zmieniany', !r.ok)
+  r = link(['--list'])
+  check('linki', 'lista: etykiety i daty, bez kluczy', r.ok && r.output.includes(labelA) && r.output.includes(labelB) && /\d{4}-\d{2}-\d{2}/.test(r.output) && noKeyIn(r.output, [keyLA, keyLB]))
+  r = link(['--revoke', 'Nie ma takiego'])
+  check('linki', 'usunięcie nieistniejącego linku odrzucone', !r.ok)
+  writeFileSync(linkStore, JSON.stringify({ ...links(), kopia: { key: tmpFrozen, created: '2026-12-17' } }))
+  r = link(['--revoke', 'kopia'])
+  check('linki', 'usunięcie linku z kluczem partii 1 odrzucone', !r.ok && 'kopia' in links())
+  writeFileSync(linkStore, JSON.stringify({ [labelA]: { key: keyLA, created: '2026-12-17' }, [labelB]: { key: keyLB, created: '2026-12-17' } }))
+
+  // Strona: partia 1 (prawdziwy klucz) + A + dwa linki osobiste; zmiana wersji publikowanej.
+  const linksSiteEnv = { ...siteEnv, WEDDING_LINKS_FILE: linkStore, WEDDING_KEYS_FILE: join(tmp, 'brak-partii.json') }
+  r = encrypt([], linksSiteEnv)
+  const withLinks = readEnc()
+  publish()
+  const withLinksText = readFileSync('public/zaproszenie.enc', 'utf8')
+  check('linki', 'plik zaszyfrowany z linkami: klucze otwierają, w pliku brak etykiet', r.ok && (await opens(keyLA, withLinks)) && (await opens(keyLB, withLinks)) && (await opens(batch1, withLinks)) && !/Testow|Aaa|Bbb/.test(withLinksText))
+  check('linki', 'wynik szyfrowania i listy nie zawiera kluczy ani etykiet', noKeyIn(r.output, [keyLA, keyLB, batch1]) && !r.output.includes(labelA))
+  r = encrypt(['--list'], linksSiteEnv)
+  check('linki', 'encrypt --list: bez etykiet i kluczy gości', r.ok && !r.output.includes(labelA) && noKeyIn(r.output, [keyLA, keyLB]))
+  const personal = []
+  for (const b of browsers) {
+    for (const [name, key] of [['A', keyLA], ['B', keyLB]]) {
+      const s = await openWithKey(b, key)
+      check(b.profile.name, `osobisty link ${name}: zaproszenie odblokowane`, s.ok)
+      await s.page.reload()
+      check(b.profile.name, `osobisty link ${name}: po odświeżeniu nadal odblokowane`, await unlocked(s.page))
+      await s.page.goto(`${base}#miejsca`)
+      check(b.profile.name, `osobisty link ${name}: po kotwicy #miejsca nadal odblokowane`, await unlocked(s.page))
+      check(b.profile.name, `osobisty link ${name}: bez etykiety gościa na stronie`, !(await s.page.content()).includes('Testow'))
+      if (name === 'A') personal.push({ b, ...s })
+      else await s.context.close()
+    }
+    const s1 = await openWithKey(b, batch1)
+    check(b.profile.name, 'z linkami w pliku: partia 1 nadal otwiera zaproszenie', s1.ok)
+    await s1.context.close()
+  }
+
+  // Unieważnienie jednego linku: kod QR (partia 1) i drugi link działają dalej.
+  r = link(['--revoke', labelA])
+  check('linki', 'link A usunięty, B zostaje', r.ok && !(labelA in links()) && links()[labelB].key === keyLB && noKeyIn(r.output, [keyLA, keyLB]))
+  r = encrypt([], linksSiteEnv)
+  const afterLinks = readEnc()
+  publish()
+  check('linki', 'klucz A nie otwiera nowego pliku, B i partia 1 tak', !(await opens(keyLA, afterLinks)) && (await opens(keyLB, afterLinks)) && (await opens(batch1, afterLinks)))
+  for (const { b, context, page } of personal) {
+    await page.goto(base)
+    check(b.profile.name, 'unieważniony link A (zapamiętany): komunikat o nieaktualnym linku', await badKey(page))
+    check(b.profile.name, 'unieważniony link A: klucz zapomniany', (await storedKey(page)).every((v) => v === null))
+    await context.close()
+    const fresh = await openWithKey(b, keyLA)
+    check(b.profile.name, 'unieważniony link A (z adresu): komunikat o nieaktualnym linku', !fresh.ok && (await badKey(fresh.page)))
+    await fresh.context.close()
+    for (const [name, key] of [['B', keyLB], ['partia 1', batch1]]) {
+      const s = await openWithKey(b, key)
+      check(b.profile.name, `po unieważnieniu A: ${name} nadal otwiera zaproszenie`, s.ok)
       await s.context.close()
     }
   }
