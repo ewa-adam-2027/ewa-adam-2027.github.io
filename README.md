@@ -40,7 +40,8 @@ Pierwsze uruchomienie lokalnie:
 ```bash
 cp config.example.json config.json          # i uzupełnij dane
 npm run encrypt -- --new-key                # tworzy .wedding-key (tylko raz!)
-npm run dev                                 # wypisze adres podglądu z kluczem
+npm run dev                                 # podgląd: http://localhost:5173/#k=<klucz z .wedding-key>
+npm run encrypt -- --show-url               # (opcjonalnie) wypisze pełny adres z kluczem – domyślnie klucza nie ma w terminalu
 ```
 
 Zmiana danych na stronie – zaktualizuj sekret (klucz i kody QR zostają te same):
