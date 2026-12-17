@@ -7,7 +7,7 @@
 // Punkty 1–4 w obu językach (telefon po polsku → komunikat po polsku, inny → po angielsku; <html lang>),
 // a do tego przełącznik PL | EN w komunikacie z index.html (zmiana języka, zapamiętanie po odświeżeniu).
 // Do tego sprawdza zbudowany skrypt: brak składni i funkcji nowszych niż build.target
-// (Chrome 88 / Firefox 78 / Safari 14). To przybliżenie – prawdziwego starego silnika tu nie ma.
+// (Chrome 88 / Firefox 78 / Safari 14; w README Safari 14.1 przez CSS). To przybliżenie – prawdziwego starego silnika tu nie ma.
 //
 // Użycie: node scripts/qa/compat.mjs [--no-build] [--out <katalog>]
 // Kod wyjścia 0 = wszystko OK. Klucz nigdy nie jest wypisywany.
