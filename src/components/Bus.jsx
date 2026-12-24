@@ -58,6 +58,19 @@ function Route({ title, stops, note }) {
 export default function Bus() {
   const { bus } = useInvitation()
   const t = useTexts()
+  // Autokar jeszcze nieustalony: „bus.soon” w config.json pokazuje samą zapowiedź zamiast trasy.
+  // Po ustaleniu szczegółów wystarczy usunąć to pole.
+  if (bus.soon) {
+    return (
+      <section className="section" id="autokar">
+        <h2 className="section__title">{t.busTitle}</h2>
+        <div className="bus">
+          <BusIllustration />
+          <p className="bus__lead bus__lead--soon">{bus.soon}</p>
+        </div>
+      </section>
+    )
+  }
   return (
     <section className="section" id="autokar">
       <h2 className="section__title">{t.busTitle}</h2>

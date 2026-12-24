@@ -86,10 +86,17 @@ export const texts = {
       'autokaru',
       '.',
     ],
+    rsvpNoteBusSoon: [
+      'Wystarczy jeden e-mail, telefon lub SMS do Panny Młodej albo Pana Młodego. Szczegóły ',
+      'autokaru',
+      ' podamy później.',
+    ],
     rsvpSubject: (bride, groom, date) => `Potwierdzenie obecności – ślub ${bride} & ${groom}, ${date}`,
-    rsvpBody:
+    rsvpBody: (withBus) =>
       'Dzień dobry!\n\nPotwierdzam / nie potwierdzam (niepotrzebne skreślić) obecność na ślubie i weselu.\n' +
-      'Liczba osób: \nImiona i nazwiska: \nAutokar (tak/nie, ile osób): \nUwagi (np. dieta): \n\nPozdrawiam',
+      'Liczba osób: \nImiona i nazwiska: \n' +
+      (withBus ? 'Autokar (tak/nie, ile osób): \n' : '') +
+      'Uwagi (np. dieta): \n\nPozdrawiam',
 
     // stopka
     footerThanks: 'Do zobaczenia!',
@@ -154,10 +161,17 @@ export const texts = {
       'coach',
       '.',
     ],
+    rsvpNoteBusSoon: [
+      'A single e-mail, phone call or text message to the bride or the groom is enough. Details of the ',
+      'coach',
+      ' will follow later.',
+    ],
     rsvpSubject: (bride, groom, date) => `RSVP – wedding of ${bride} & ${groom}, ${date}`,
-    rsvpBody:
+    rsvpBody: (withBus) =>
       'Hello!\n\nI will / will not (delete as appropriate) attend the wedding ceremony and reception.\n' +
-      'Number of guests: \nFull names: \nCoach (yes/no, how many people): \nNotes (e.g. dietary requirements): \n\nBest wishes',
+      'Number of guests: \nFull names: \n' +
+      (withBus ? 'Coach (yes/no, how many people): \n' : '') +
+      'Notes (e.g. dietary requirements): \n\nBest wishes',
 
     footerThanks: 'See you there!',
   },
