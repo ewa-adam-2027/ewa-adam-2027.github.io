@@ -170,6 +170,9 @@ zamiast tekstu obiekt `{ "pl": "…", "en": "…" }` (także dla list, np. `bus.
 - Tłumaczy się: `label`, `time`, `description` miejsc, `bus.lead`, `time` / `note` przystanków
   (ewentualnie opisowe `place`, np. „Kościół w [miejscowości]”), `bus.returnNote`, `role` kontaktów.
   Imiona, nazwy, adresy, współrzędne, e-maile i telefony zostają w jednym języku.
+- Autokar jeszcze nieustalony: pole `bus.soon` (np. `{ "pl": "Planujemy autokar z [miejscowość]…", "en": "…" }`)
+  pokazuje samą zapowiedź – bez trasy, godzin i pytania o autokar przy RSVP. Reszta pól `bus` zostaje w danych;
+  po ustaleniu szczegółów trzeba je poprawić i usunąć `bus.soon`.
 - Datę (`wedding.date`, `wedding.rsvpDeadline`, zapis `dd.mm.rrrr`) strona sama pokazuje po angielsku
   („10 July 2027”).
 - Angielskie teksty są tak samo prywatne jak polskie: tylko w `config.json` i sekrecie `WEDDING_CONFIG`
