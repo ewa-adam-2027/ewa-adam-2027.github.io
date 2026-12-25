@@ -100,6 +100,12 @@ for (const profile of profiles) {
       check(`${name}/${lang}`, 'z kluczem: klucz usunięty z paska adresu', !page.url().includes(key))
       check(`${name}/${lang}`, `z kluczem: <html lang="${lang}"> i tytuł karty`, (await htmlLang(page)) === lang && (await page.title()) === t.pageTitle)
       check(`${name}/${lang}`, 'z kluczem: tytuły sekcji w języku strony', (await page.locator('#miejsca h2').textContent()) === t.venuesTitle && (await page.locator('#potwierdzenie h2').textContent()) === t.rsvpTitle)
+      if (config.couple.encryptedPhoto) {
+        const shown = await page
+          .waitForFunction(() => document.querySelector('.hero__picture img')?.naturalWidth > 0, null, { timeout: 10000 })
+          .then(() => page.locator('.hero__picture img').evaluate((img, alt) => img.src.startsWith('blob:') && img.alt === alt, t.coupleAlt), () => false)
+        check(`${name}/${lang}`, 'z kluczem: zdjęcie pary odszyfrowane, z opisem', shown)
+      }
       await page.screenshot({ path: join(out, `${name}-${lang}-2-z-kluczem.png`), fullPage: true })
 
       // 3. Odświeżenie po zeskanowaniu

@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { loadPhoto } from '../invitation.js'
 import { useTexts } from '../i18n.js'
 
 // Placeholdery ilustracji: Para Młoda, kościół, sala weselna (opis dla czytnika ekranu: texts.js).
@@ -355,6 +357,30 @@ const illustrations = {
   couple: CoupleIllustration,
   church: ChurchIllustration,
   hall: HallIllustration,
+}
+
+// Zaszyfrowane zdjęcie (couple.encryptedPhoto): miejsce jest zarezerwowane od razu, żeby układ nie skakał.
+// Gdy zdjęcia nie da się wczytać, zostaje ilustracja.
+export function EncryptedPicture({ photo, kind, alt, className = '' }) {
+  const [src, setSrc] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const { file, key } = photo
+  useEffect(() => {
+    let active = true
+    loadPhoto({ file, key }).then(
+      (url) => active && setSrc(url),
+      () => active && setFailed(true),
+    )
+    return () => {
+      active = false
+    }
+  }, [file, key])
+  if (failed) return <Picture kind={kind} className={className} />
+  return (
+    <div className={`picture picture--photo ${className}`}>
+      {src && <img src={src} alt={alt} onError={() => setFailed(true)} />}
+    </div>
+  )
 }
 
 export function Picture({ photo, kind, alt, className = '' }) {

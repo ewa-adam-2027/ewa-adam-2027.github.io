@@ -2,7 +2,8 @@
   "couple": {
     "bride": "[Imię Panny Młodej]",
     "groom": "[Imię Pana Młodego]",
-    "photo": null
+    "photo": null,
+    "encryptedPhoto": null
   },
   "wedding": {
     "date": "[dd.mm.rrrr]",

@@ -31,6 +31,19 @@ const patterns = needles.map((n) => [n, new RegExp(`(?<![\\p{L}\\d])${escape(n)}
 
 let problems = 0
 for (const file of files) {
+  // Zdjęcia: w gicie tylko zaszyfrowane (losowe bajty – nie szukamy w nich nazw, mogłyby trafić się przypadkiem).
+  if (/(^|\/)photos\/[^/]+\.enc$/.test(file)) {
+    const head = readFileSync(file).subarray(0, 12)
+    if (head.includes(Buffer.from([0xff, 0xd8, 0xff])) || /ftyp|PNG|WEBP/.test(head.toString('latin1'))) {
+      console.log(`✖ ${file}: zdjęcie NIE jest zaszyfrowane`)
+      problems++
+    }
+    continue
+  }
+  if (tracked.includes(file) && /\.(jpe?g|png|webp|avif|hei[cf])$/i.test(file)) {
+    console.log(`✖ ${file}: niezaszyfrowane zdjęcie w repozytorium (npm run photo)`)
+    problems++
+  }
   const text = readFileSync(file, 'utf8')
   if (keys.some((key) => text.includes(key))) {
     console.log(`✖ ${file}: zawiera KLUCZ zaproszenia`)
