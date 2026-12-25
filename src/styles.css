@@ -314,6 +314,27 @@ img.picture {
   object-fit: cover;
 }
 
+/* zdjęcie pary: pionowe 4:5, na telefonie prawie na całą szerokość karty */
+.picture--photo {
+  position: relative;
+}
+
+/* rezerwuje miejsce 4:5 przed wczytaniem zdjęcia (działa też bez aspect-ratio) */
+.picture--photo::before {
+  content: '';
+  display: block;
+  padding-top: 125%;
+}
+
+.picture--photo img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .picture--placeholder {
   position: relative;
 }

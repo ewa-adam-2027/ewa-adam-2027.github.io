@@ -143,6 +143,23 @@ async function decrypt(keyText, payload) {
   return JSON.parse(new TextDecoder().decode(plain))
 }
 
+// Zdjęcie pary jest osobnym zaszyfrowanym plikiem (scripts/encrypt-photo.mjs); jego klucz jest w danych
+// zaproszenia. Zwraca adres blob: odszyfrowanego JPEG-a; wynik pamiętamy, żeby nie pobierać go ponownie.
+const photos = new Map()
+export const loadPhoto = ({ file, key }) => {
+  if (!photos.has(file)) {
+    const load = async () => {
+      const response = await fetch(new URL(file, document.baseURI))
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      const plain = await openAesGcm(await importKey(fromBase64Url(key)), bytes.slice(0, IV_BYTES), bytes.slice(IV_BYTES))
+      return URL.createObjectURL(new Blob([plain], { type: 'image/jpeg' }))
+    }
+    photos.set(file, load())
+  }
+  return photos.get(file)
+}
+
 // Przeglądarka bez WebCrypto (crypto.subtle z AES-GCM) nie odszyfruje zaproszenia – np. bardzo stara
 // albo strona otwarta bez HTTPS. Wtedy prosimy o inną przeglądarkę, zamiast mylić gościa „złym linkiem”.
 const canDecrypt = () => {

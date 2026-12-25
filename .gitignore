@@ -12,6 +12,9 @@ config.json
 .wedding-links.json
 linki/
 public/zaproszenie.enc
+# Zdjęcia: do publicznego repozytorium tylko zaszyfrowane (npm run photo)
+public/photos/*
+!public/photos/*.enc
 
 # Zgłoszenia (issues) i robocze testy QA – tylko lokalnie, repozytorium jest publiczne
 issues/

@@ -1,6 +1,6 @@
 import { useInvitation } from '../invitation.js'
 import { Bouquet, FloatingFlowers } from './Ornaments.jsx'
-import { Picture } from './Illustrations.jsx'
+import { EncryptedPicture, Picture } from './Illustrations.jsx'
 import LanguageSwitch from './LanguageSwitch.jsx'
 import { useTheme } from '../theme.js'
 import { useLanguage, useTexts } from '../i18n.js'
@@ -16,7 +16,7 @@ export default function Hero() {
   const { lang } = useLanguage()
   const t = useTexts()
   // Motyw klasyczny ma własną ilustrację Pary Młodej (biel i złoto).
-  const classic = useTheme() === 'classic'
+  const illustration = useTheme() === 'classic' ? 'classicCouple' : 'couple'
   return (
     <header className="hero">
       <LanguageSwitch />
@@ -34,12 +34,11 @@ export default function Hero() {
           <span className="sr-only"> {t.and} </span>
           <span>{couple.groom}</span>
         </p>
-        <Picture
-          photo={couple.photo}
-          kind={classic ? 'classicCouple' : 'couple'}
-          alt={t.coupleAlt}
-          className="hero__picture"
-        />
+        {couple.encryptedPhoto ? (
+          <EncryptedPicture photo={couple.encryptedPhoto} kind={illustration} alt={t.coupleAlt} className="hero__picture" />
+        ) : (
+          <Picture photo={couple.photo} kind={illustration} alt={t.coupleAlt} className="hero__picture" />
+        )}
         <p className="hero__date">{breakableDate(formatDate(wedding.date, lang))}</p>
         <p className="hero__text">{t.heroText}</p>
         <a className="btn btn--ghost" href="#miejsca">

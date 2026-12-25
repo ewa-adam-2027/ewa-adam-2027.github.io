@@ -21,7 +21,7 @@ const fragments = (text) =>
 // Teksty mogą mieć wersje { "pl": "…", "en": "…" } – strings() zbiera oba warianty, więc angielskie
 // tłumaczenia z config.json też są traktowane jako prywatne.
 const identifying = (c) => [
-  ...strings(c.couple),
+  ...strings([c.couple?.bride, c.couple?.groom]), // klucz zdjęcia sprawdzany jest w całości (niżej)
   ...strings(c.wedding),
   ...(c.venues ?? []).flatMap((v) => strings([v.name, v.address, v.coords])),
   ...strings((c.bus?.outbound ?? []).concat(c.bus?.return ?? []).map((s) => s.place)),

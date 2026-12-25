@@ -178,9 +178,18 @@ zamiast tekstu obiekt `{ "pl": "…", "en": "…" }` (także dla list, np. `bus.
 - Angielskie teksty są tak samo prywatne jak polskie: tylko w `config.json` i sekrecie `WEDDING_CONFIG`
   (po zmianie: `gh secret set WEDDING_CONFIG < config.json`). Wzór: [`config.example.json`](config.example.json).
 
-Zdjęcia: pliki w `public/photos/` **nie są szyfrowane** – każdy może je pobrać, a w publicznym
-repozytorium są widoczne. Ścieżkę ustawia się w danych, np. `"photo": "./photos/para.jpg"`.
-Dopóki `photo` jest `null`, wyświetlana jest ilustracja.
+### Zdjęcie pary (zaszyfrowane)
+
+`npm run photo -- <plik.jpg>` szyfruje zdjęcie (JPEG bez metadanych, 4:5, ok. 1200×1500, do 1 MB) do
+`public/photos/para-<skrót>.enc`, a jego losowy klucz zapisuje w `config.json` (`couple.encryptedPhoto`).
+Do publicznego repozytorium trafia tylko szyfrogram; zdjęcie widzi każdy, kto ma działający kod QR albo link. Potem:
+
+1. `gh secret set WEDDING_CONFIG < config.json`,
+2. commit pliku `.enc` i PR – strona wdroży się po scaleniu.
+
+Szyfrogram zostaje w historii gita, a kto raz otworzył zaproszenie, mógł zapisać zdjęcie – unieważnienie
+linku tego nie cofnie. Bez `encryptedPhoto` (albo gdy zdjęcia nie da się wczytać) wyświetlana jest ilustracja.
+Inne pliki w `public/photos/` są ignorowane przez gita. Zdjęcia miejsc (`"photo"` w `venues`) **nie są szyfrowane**.
 
 ## Gałęzie i wdrożenie
 
